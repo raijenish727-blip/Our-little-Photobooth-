@@ -1,1 +1,288 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Our Little Photobooth 🤍</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5eee3;color:#443b32;font-family:Georgia,serif;text-align:center}
+header{padding:28px 15px 12px}
+h1{font-size:32px;font-weight:normal;margin:8px}
+p{color:#817365}
+main{max-width:540px;margin:auto;padding:15px}
+.panel{background:#fffaf2;border:1px solid #e5d8c7;border-radius:20px;padding:18px;margin:15px 0}
+input,button{font:inherit;border-radius:12px;padding:13px;border:1px solid #d8c8b4}
+input{width:100%;margin:8px 0;background:white}
+button{background:#55483c;color:white;border:0;margin:5px;cursor:pointer}
+button:disabled{opacity:.5}
+video{width:100%;border-radius:15px;background:#211d19;transform:scaleX(-1)}
+#count{font-size:64px;margin:8px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.slot{background:#eee3d4;border-radius:12px;overflow:hidden;min-height:120px}
+.slot img{width:100%;display:block}
+.slot small{display:block;padding:8px}
+.hidden{display:none}
+#status{font-size:14px;overflow-wrap:anywhere}
+footer{padding:25px;color:#8b7b69;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>Our Little Photobooth ♡</h1>
+<p>Two hearts, one little album.</p>
+</header>
+
+<main>
+<section class="panel" id="start">
+<h2>Welcome, love 🤍</h2>
+<p>Create a room on one phone, then join from the other.</p>
+<button id="create">Create room · Mine</button>
+<hr>
+<input id="roomCode" placeholder="Enter your room code">
+<button id="join">Join room · Hers</button>
+<p id="status">Waiting to connect...</p>
+</section>
+
+<section class="panel hidden" id="booth">
+<h2 id="roleTitle">Our photobooth</h2>
+<p>Room code: <strong id="codeDisplay"></strong></p>
+<button id="copyCode">Copy room code</button>
+<p id="progress">0 of 4 photos taken</p>
+
+<video id="camera" autoplay playsinline muted></video>
+<div id="count"></div>
+<button id="startCamera">Start camera</button>
+<button id="capture" disabled>Take photo · 3 sec</button>
+<button id="stopCamera">Stop camera</button>
+
+<h3>Our photos</h3>
+<div class="grid" id="gallery"></div>
+<button id="download">Download combined collage</button>
+</section>
+</main>
+<footer>Made with love, just for us ♡</footer>
+
+<script>
+const SUPABASE_URL = "https://dfierxruhneszghzrgdn.supabase.co";
+const SUPABASE_KEY = "sb_publishable_NGHwu4ClgodZf1Uc28p29A_RS2H2gvU";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let user, roomId, roomCode, role, stream, channel;
+let photos = [];
+const video = document.getElementById("camera");
+const statusEl = document.getElementById("status");
+
+function status(message){statusEl.textContent=message}
+
+async function signIn(){
+  const {data,error}=await db.auth.getSession();
+  if(error) throw error;
+  if(data.session){user=data.session.user;return}
+  const result=await db.auth.signInAnonymously();
+  if(result.error) throw result.error;
+  user=result.data.user;
+}
+
+async function enterRoom(result){
+  roomId=result.room_id;
+  roomCode=result.room_code;
+  role=result.role;
+  document.getElementById("start").classList.add("hidden");
+  document.getElementById("booth").classList.remove("hidden");
+  document.getElementById("roleTitle").textContent=
+    role==="mine"?"Your side · Mine ♡":"Your side · Hers ♡";
+  document.getElementById("codeDisplay").textContent=roomCode;
+  await loadPhotos();
+  subscribe();
+}
+
+document.getElementById("create").onclick=async()=>{
+  try{
+    status("Creating your room...");
+    await signIn();
+    const {data,error}=await db.rpc("create_booth_room");
+    if(error) throw error;
+    await enterRoom(data);
+  }catch(e){status(e.message)}
+};
+
+document.getElementById("join").onclick=async()=>{
+  try{
+    status("Joining your room...");
+    await signIn();
+    const code=document.getElementById("roomCode").value.trim();
+    if(!code) throw new Error("Enter the room code first.");
+    const {data,error}=await db.rpc("join_booth_room",{code});
+    if(error) throw error;
+    await enterRoom(data);
+  }catch(e){status(e.message)}
+};
+
+document.getElementById("copyCode").onclick=async()=>{
+  await navigator.clipboard.writeText(roomCode);
+  status("Room code copied!");
+};
+
+async function loadPhotos(){
+  const {data,error}=await db.from("photos")
+    .select("*").eq("room_id",roomId);
+  if(error) throw error;
+  photos=data||[];
+  await renderGallery();
+}
+
+function subscribe(){
+  if(channel) db.removeChannel(channel);
+  channel=db.channel("room-"+roomId)
+    .on("postgres_changes",{
+      event:"*",schema:"public",table:"photos",
+      filter:"room_id=eq."+roomId
+    },()=>loadPhotos().catch(e=>status(e.message)))
+    .subscribe();
+}
+
+async function renderGallery(){
+  const gallery=document.getElementById("gallery");
+  gallery.innerHTML="";
+  for(const side of ["mine","hers"]){
+    for(let slot=1;slot<=4;slot++){
+      const photo=photos.find(p=>p.role===side&&p.slot===slot);
+      const box=document.createElement("div");
+      box.className="slot";
+      if(photo){
+        const {data,error}=await db.storage.from("couple-photos")
+          .createSignedUrl(photo.photo_url,3600);
+        if(!error){
+          const img=document.createElement("img");
+          img.src=data.signedUrl;
+          box.appendChild(img);
+        }
+      }
+      const label=document.createElement("small");
+      label.textContent=(side==="mine"?"Mine":"Hers")+" · "+slot;
+      box.appendChild(label);
+      gallery.appendChild(box);
+    }
+  }
+  const own=photos.filter(p=>p.role===role).length;
+  document.getElementById("progress").textContent=own+" of 4 photos taken by "+role;
+}
+
+document.getElementById("startCamera").onclick=async()=>{
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:"user"},audio:false
+    });
+    video.srcObject=stream;
+    document.getElementById("capture").disabled=false;
+    status("Camera ready!");
+  }catch(e){status("Camera error: "+e.message)}
+};
+
+document.getElementById("stopCamera").onclick=()=>{
+  if(stream) stream.getTracks().forEach(t=>t.stop());
+  stream=null;
+  video.srcObject=null;
+  document.getElementById("capture").disabled=true;
+};
+
+document.getElementById("capture").onclick=async()=>{
+  try{
+    const own=photos.filter(p=>p.role===role).length;
+    if(own>=4) throw new Error("Your four photo slots are full.");
+    if(!stream) throw new Error("Start your camera first.");
+
+    const count=document.getElementById("count");
+    for(let n=3;n>0;n--){
+      count.textContent=n;
+      await new Promise(r=>setTimeout(r,1000));
+    }
+    count.textContent="CLICK!";
+    await new Promise(r=>setTimeout(r,300));
+
+    const canvas=document.createElement("canvas");
+    canvas.width=video.videoWidth;
+    canvas.height=video.videoHeight;
+    const ctx=canvas.getContext("2d");
+    ctx.translate(canvas.width,0);
+    ctx.scale(-1,1);
+    ctx.filter="brightness(.72) contrast(1.18) saturate(.78) sepia(.16)";
+    ctx.drawImage(video,0,0,canvas.width,canvas.height);
+
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.88));
+    if(!blob) throw new Error("Could not capture photo.");
+
+    const slot=own+1;
+    const path=roomId+"/"+role+"/"+slot+".jpg";
+
+    const old=photos.find(p=>p.role===role&&p.slot===slot);
+    if(old){
+      await db.storage.from("couple-photos").remove([old.photo_url]);
+      await db.from("photos").delete().eq("id",old.id);
+    }
+
+    const {error:uploadError}=await db.storage.from("couple-photos")
+      .upload(path,blob,{contentType:"image/jpeg"});
+    if(uploadError) throw uploadError;
+
+    const {error:insertError}=await db.from("photos").insert({
+      room_id:roomId,user_id:user.id,role,slot,photo_url:path
+    });
+    if(insertError) throw insertError;
+
+    count.textContent="";
+    status("Photo "+slot+" saved! ♡");
+    await loadPhotos();
+  }catch(e){
+    document.getElementById("count").textContent="";
+    status(e.message);
+  }
+};
+
+document.getElementById("download").onclick=async()=>{
+  try{
+    const canvas=document.createElement("canvas");
+    canvas.width=1200;canvas.height=1800;
+    const ctx=canvas.getContext("2d");
+    ctx.fillStyle="#f5eee3";ctx.fillRect(0,0,1200,1800);
+    ctx.fillStyle="#443b32";ctx.textAlign="center";
+    ctx.font="48px Georgia";
+    ctx.fillText("Our Little Photobooth ♡",600,85);
+
+    for(let i=0;i<8;i++){
+      const side=i<4?"mine":"hers";
+      const slot=i%4+1;
+      const p=photos.find(x=>x.role===side&&x.slot===slot);
+      const x=70+(i%2)*550,y=140+Math.floor(i/2)*400;
+      if(p){
+        const {data,error}=await db.storage.from("couple-photos")
+          .createSignedUrl(p.photo_url,3600);
+        if(!error){
+          const img=new Image();
+          img.crossOrigin="anonymous";
+          img.src=data.signedUrl;
+          await new Promise((resolve,reject)=>{
+            img.onload=resolve;img.onerror=reject;
+          });
+          ctx.drawImage(img,x,y,500,330);
+        }
+      }
+      ctx.fillStyle="#443b32";
+      ctx.font="24px Georgia";
+      ctx.textAlign="center";
+      ctx.fillText(side.toUpperCase()+" · "+slot,x+250,y+360);
+    }
+    const link=document.createElement("a");
+    link.download="our-little-photobooth.jpg";
+    link.href=canvas.toDataURL("image/jpeg",.92);
+    link.click();
+  }catch(e){status("Collage error: "+e.message)}
+};
+</script>
+</body>
+</html>
+
