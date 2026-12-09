@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -34,7 +33,6 @@ footer{padding:25px;color:#8b7b69;font-size:13px}
 <h1>Our Little Photobooth ♡</h1>
 <p>Two hearts, one little album.</p>
 </header>
-
 <main>
 <section class="panel" id="start">
 <h2>Welcome, love 🤍</h2>
@@ -45,13 +43,11 @@ footer{padding:25px;color:#8b7b69;font-size:13px}
 <button id="join">Join room · Hers</button>
 <p id="status">Waiting to connect...</p>
 </section>
-
 <section class="panel hidden" id="booth">
 <h2 id="roleTitle">Our photobooth</h2>
 <p>Room code: <strong id="codeDisplay"></strong></p>
 <button id="copyCode">Copy room code</button>
 <p id="progress">0 of 4 photos taken</p>
-
 <video id="camera" autoplay playsinline muted></video>
 <div id="count"></div>
 <button id="startCamera">Start camera</button>
@@ -64,14 +60,10 @@ footer{padding:25px;color:#8b7b69;font-size:13px}
 </section>
 </main>
 <footer>Made with love, just for us ♡</footer>
-
 <script>
-const SUPABASE_URL = "https://iardkymrovliqgnvufta.supabase.co";
-
+const SUPABASE_URL = "https://iardkymrovliqqnvufta.supabase.co";
 const SUPABASE_KEY = "sb_publishable_qt4P40JWKIvwyWhCRCMIVw_ANQlHnnR";
-
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
 let user, roomId, roomCode, role, stream, channel;
 let photos = [];
 const video = document.getElementById("camera");
