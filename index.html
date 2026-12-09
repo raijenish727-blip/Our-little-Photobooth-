@@ -19,9 +19,9 @@ button{background:#55483c;color:white;border:0;margin:5px;cursor:pointer}
 button:disabled{opacity:.5}
 video{width:100%;border-radius:15px;background:#211d19;transform:scaleX(-1)}
 #count{font-size:64px;margin:8px}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.slot{background:#eee3d4;border-radius:12px;overflow:hidden;min-height:120px}
-.slot img{width:100%;display:block}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;align-items:start}
+.slot{min-width:0;background:#eee3d4;border-radius:12px;overflow:hidden;min-height:120px}
+.slot img{width:100%;height:auto;display:block;filter:grayscale(1)}
 .slot small{display:block;padding:8px}
 .hidden{display:none}
 #status{font-size:14px;overflow-wrap:anywhere}
@@ -66,6 +66,7 @@ const SUPABASE_KEY = "sb_publishable_qt4P40JWKIvwyWhCRCMIVw_ANQlHnnR";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let user, roomId, roomCode, role, stream, channel;
 let photos = [];
+let galleryRenderVersion = 0;
 const video = document.getElementById("camera");
 const statusEl = document.getElementById("status");
 
@@ -131,7 +132,11 @@ async function loadPhotos(){
   const {data,error}=await db.from("photos")
     .select("*").eq("room_id",roomId);
   if(error) throw error;
-  photos=data||[];
+  const uniquePhotos = new Map();
+  for (const photo of (data || [])) {
+    uniquePhotos.set(photo.role + ":" + photo.slot, photo);
+  }
+  photos = [...uniquePhotos.values()];
   await renderGallery();
 }
 
@@ -146,30 +151,42 @@ function subscribe(){
 }
 
 async function renderGallery(){
-  const gallery=document.getElementById("gallery");
-  gallery.innerHTML="";
-  for(const side of ["mine","hers"]){
-    for(let slot=1;slot<=4;slot++){
-      const photo=photos.find(p=>p.role===side&&p.slot===slot);
-      const box=document.createElement("div");
-      box.className="slot";
-      if(photo){
-        const {data,error}=await db.storage.from("couple-photos")
-          .createSignedUrl(photo.photo_url,3600);
-        if(!error){
-          const img=document.createElement("img");
-          img.src=data.signedUrl;
-          box.appendChild(img);
-        }
-      }
-      const label=document.createElement("small");
-      label.textContent=(side==="mine"?"Mine":"Hers")+" · "+slot;
+  const renderVersion = ++galleryRenderVersion;
+  const gallery = document.getElementById("gallery");
+  gallery.innerHTML = "";
+  const slots = [];
+
+  // Create exactly eight slots once: four for each person.
+  for (const side of ["mine", "hers"]) {
+    for (let slot = 1; slot <= 4; slot++) {
+      const photo = photos.find(p => p.role === side && p.slot === slot);
+      const box = document.createElement("div");
+      box.className = "slot";
+
+      const label = document.createElement("small");
+      label.textContent = (side === "mine" ? "Mine" : "Hers") + " · " + slot;
       box.appendChild(label);
       gallery.appendChild(box);
+      slots.push({ box, photo });
     }
   }
-  const own=photos.filter(p=>p.role===role).length;
-  document.getElementById("progress").textContent=own+" of 4 photos taken by "+role;
+
+  const own = photos.filter(p => p.role === role).length;
+  document.getElementById("progress").textContent =
+    own + " of 4 photos taken by " + role;
+
+  // Load images without allowing older overlapping renders to add duplicates.
+  await Promise.all(slots.map(async ({ box, photo }) => {
+    if (!photo) return;
+    const { data, error } = await db.storage.from("couple-photos")
+      .createSignedUrl(photo.photo_url, 3600);
+    if (error || !data || renderVersion !== galleryRenderVersion) return;
+
+    const img = document.createElement("img");
+    img.src = data.signedUrl;
+    img.alt = "Photobooth photo";
+    box.insertBefore(img, box.firstChild);
+  }));
 }
 
 document.getElementById("startCamera").onclick=async()=>{
@@ -210,7 +227,7 @@ document.getElementById("capture").onclick=async()=>{
     const ctx=canvas.getContext("2d");
     ctx.translate(canvas.width,0);
     ctx.scale(-1,1);
-    ctx.filter="brightness(.72) contrast(1.18) saturate(.78) sepia(.16)";
+    ctx.filter="grayscale(1) contrast(1.08) brightness(1.02)";
     ctx.drawImage(video,0,0,canvas.width,canvas.height);
 
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.88));
@@ -268,7 +285,10 @@ document.getElementById("download").onclick=async()=>{
           await new Promise((resolve,reject)=>{
             img.onload=resolve;img.onerror=reject;
           });
+          ctx.save();
+          ctx.filter="grayscale(1)";
           ctx.drawImage(img,x,y,500,330);
+          ctx.restore();
         }
       }
       ctx.fillStyle="#443b32";
