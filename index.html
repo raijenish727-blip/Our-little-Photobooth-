@@ -57,8 +57,8 @@ footer{padding:25px;color:#8b7b69;font-size:13px}
 <button id="startCamera">Start camera</button>
 <button id="capture" disabled>Take photo · 3 sec</button>
 <button id="stopCamera">Stop camera</button>
-
 <h3>Our photos</h3>
+ <p id="boothStatus">Ready to take photos ♡</p> 
 <div class="grid" id="gallery"></div>
 <button id="download">Download combined collage</button>
 </section>
@@ -76,7 +76,14 @@ let photos = [];
 const video = document.getElementById("camera");
 const statusEl = document.getElementById("status");
 
-function status(message){statusEl.textContent=message}
+function status(message){
+  statusEl.textContent = message;
+
+  const boothStatus = document.getElementById("boothStatus");
+  if (boothStatus) {
+    boothStatus.textContent = message;
+  }
+}
 
 async function signIn(){
   const {data,error}=await db.auth.getSession();
