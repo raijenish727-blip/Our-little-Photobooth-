@@ -23,17 +23,15 @@ input{width:100%;margin:8px 0;background:white}
 button{background:#55483c;color:white;border:0;margin:5px;cursor:pointer}
 button:disabled{opacity:.5}
 video{width:100%;height:100%;object-fit:cover;border-radius:15px;background:#211d19;transform:scaleX(-1);filter:grayscale(1)}
-.camera-booth{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:10px;align-items:stretch;margin:12px 0}
-.camera-stage{position:relative;width:100%;aspect-ratio:3/4;min-height:250px;background:#211d19;border-radius:5px;overflow:hidden;border:7px solid #fffaf2;box-shadow:0 0 0 1px #d8c8b4}
-.camera-stage video{position:absolute;inset:0}
-.camera-guide{position:absolute;inset:10px;border:1px solid rgba(255,255,255,.8);pointer-events:none}
-.filmstrip{background:#2c2926;padding:7px;display:grid;grid-template-rows:repeat(4,1fr);gap:7px;min-height:250px}
-.film-frame{position:relative;overflow:hidden;background:#e8dfd5;border:2px solid #f8f2e9;min-height:0;display:flex;align-items:center;justify-content:center;color:#807365;font-size:11px}
-.film-frame img{width:100%;height:100%;object-fit:cover;filter:grayscale(1)}
-.film-frame.active{outline:2px solid #bda58b;outline-offset:1px}
-.film-frame span{position:absolute;bottom:2px;right:4px;background:rgba(30,25,20,.7);color:white;padding:1px 4px;font:10px Arial}
+.camera-collage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:14px 0}
+.camera-cell{position:relative;aspect-ratio:1/1;min-width:0;overflow:hidden;background:#e8dfd5;border:5px solid #fffaf2;box-shadow:0 0 0 1px #d8c8b4;display:flex;align-items:center;justify-content:center;color:#817365;font-size:12px}
+.camera-cell img,.camera-cell video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0}
+.camera-cell video{transform:scaleX(-1);filter:grayscale(1)}
+.camera-cell .camera-guide{position:absolute;inset:8px;border:1px solid rgba(255,255,255,.8);pointer-events:none}
+.camera-cell.active{outline:2px solid #9a8065;outline-offset:-2px}
+.camera-cell-label{font-size:12px;color:#55483c;padding:5px 2px 8px;background:#fffaf2;grid-column:span 1;margin-top:-7px}
 .camera-step{font-size:15px;color:#817365;margin:12px 0 5px}
-@media(max-width:360px){.camera-booth{grid-template-columns:minmax(0,1fr) 96px;gap:7px}.filmstrip{padding:5px;gap:5px}}
+#camera{display:none}
 #count{font-size:64px;margin:8px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;align-items:start}
 .slot{min-width:0;background:#eee3d4;border-radius:12px;overflow:hidden;min-height:120px}
@@ -68,7 +66,7 @@ footer{padding:25px;color:#8b7b69;font-size:13px}
 <button id="shareInvite">Share website + room code</button>
 <p id="progress">0 of 4 photos taken</p>
 <p class="camera-step" id="captureStep">Your next photo: 1 of 4</p>
-<div class="camera-booth"><div class="camera-stage"><video id="camera" autoplay playsinline muted></video><div class="camera-guide"></div></div><div class="filmstrip" id="cameraFilmstrip" aria-label="Your four photo poses"><div class="film-frame">Pose 1</div><div class="film-frame">Pose 2</div><div class="film-frame">Pose 3</div><div class="film-frame">Pose 4</div></div></div>
+<video id="camera" autoplay playsinline muted></video><div class="camera-collage" id="cameraCollage" aria-label="Live Mine and Hers four-photo collage"></div>
 <div id="count"></div>
 <button id="startCamera">Start camera</button>
 <button id="capture" disabled>Take photo · 3 sec</button>
@@ -313,37 +311,50 @@ function subscribe(){
     .subscribe();
 }
 
-function renderCameraFilmstrip(){
-  const strip=document.getElementById("cameraFilmstrip");
-  if(!strip) return;
-  strip.innerHTML="";
-  const ownPhotos=photos.filter(p=>p.role===role);
-  const nextSlot=[1,2,3,4].find(n=>!ownPhotos.some(p=>Number(p.slot)===n));
+function renderCameraCollage(){
+  const collage=document.getElementById("cameraCollage");
+  if(!collage) return;
+  collage.innerHTML="";
   for(let slot=1;slot<=4;slot++){
-    const frame=document.createElement("div");
-    frame.className="film-frame"+(slot===nextSlot?" active":"");
-    const photo=ownPhotos.find(p=>Number(p.slot)===slot);
-    if(photo){
-      db.storage.from("couple-photos").createSignedUrl(photo.photo_url,3600).then(({data,error})=>{
-        if(!error&&data&&frame.isConnected){
-          const img=document.createElement("img");
-          img.src=data.signedUrl;
-          img.alt="Pose "+slot;
-          frame.textContent="";
-          frame.appendChild(img);
-          const tag=document.createElement("span");tag.textContent=slot;frame.appendChild(tag);
+    for(const side of ["mine","hers"]){
+      const cell=document.createElement("div");
+      cell.className="camera-cell";
+      const photo=photos.find(p=>p.role===side&&Number(p.slot)===slot);
+      const isNext=side===role && !photos.some(p=>p.role===side && Number(p.slot)===slot);
+      if(photo){
+        db.storage.from("couple-photos").createSignedUrl(photo.photo_url,3600).then(({data,error})=>{
+          if(!error&&data&&cell.isConnected){
+            const img=document.createElement("img");
+            img.src=data.signedUrl;
+            img.alt=(displayNames[side]||side)+" photo "+slot;
+            cell.appendChild(img);
+          }
+        });
+      }else if(isNext){
+        cell.classList.add("active");
+        if(stream){
+          cell.appendChild(video);
+          const guide=document.createElement("div");
+          guide.className="camera-guide";
+          cell.appendChild(guide);
+        }else{
+          cell.textContent="Your live camera appears here";
         }
-      });
-    }else{
-      frame.textContent="Pose "+slot;
+      }else{
+        cell.textContent="Waiting for photo ♡";
+      }
+      collage.appendChild(cell);
+      const label=document.createElement("div");
+      label.className="camera-cell-label";
+      label.textContent=(displayNames[side]|| (side==="mine"?"Mine":"Hers"))+" · "+slot;
+      collage.appendChild(label);
     }
-    strip.appendChild(frame);
   }
 }
 
 async function renderGallery(){
   const renderVersion = ++galleryRenderVersion;
-  renderCameraFilmstrip();
+  renderCameraCollage();
   const gallery = document.getElementById("gallery");
   gallery.innerHTML = "";
   const slots = [];
@@ -388,6 +399,7 @@ document.getElementById("startCamera").onclick=async()=>{
     });
     video.srcObject=stream;
     document.getElementById("capture").disabled=false;
+    renderCameraCollage();
     const next=[1,2,3,4].find(n=>!photos.some(p=>p.role===role&&Number(p.slot)===n));
     document.getElementById("captureStep").textContent=next
       ? "Your next photo: "+next+" of 4"
@@ -401,6 +413,7 @@ document.getElementById("stopCamera").onclick=()=>{
   stream=null;
   video.srcObject=null;
   document.getElementById("capture").disabled=true;
+  renderCameraCollage();
 };
 
 document.getElementById("capture").onclick=async()=>{
