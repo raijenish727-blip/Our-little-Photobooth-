@@ -51,6 +51,39 @@ video{width:100%;height:100%;object-fit:cover;border-radius:15px;background:#211
 .hidden{display:none}
 #status{font-size:14px;overflow-wrap:anywhere}
 footer{padding:25px;color:#8b7b69;font-size:13px}
+
+/* Y2K chrome + bubblegum frame theme */
+:root{--y2k-pink:#ff72b8;--y2k-hot:#f0449b;--y2k-lilac:#c9b5ff;--y2k-ice:#e9f8ff;--y2k-silver:#d9e0ea;--y2k-ink:#49344f}
+body{background:radial-gradient(circle at 12% 8%,#fff 0 3%,transparent 4%),radial-gradient(circle at 88% 16%,#ffe0f0 0 5%,transparent 6%),linear-gradient(145deg,#fce8f3 0%,#eee9ff 48%,#e3f7ff 100%);color:var(--y2k-ink);font-family:Arial,sans-serif}
+body:before{content:"✦  Y2K PHOTO CLUB  ✦";position:fixed;z-index:-1;top:16px;left:50%;transform:translateX(-50%);font:700 10px Arial,sans-serif;letter-spacing:4px;color:#d36aa5;white-space:nowrap;opacity:.75}
+header{padding-top:70px}
+h1{font-family:Arial,sans-serif;font-weight:900;letter-spacing:-1.5px;color:#d83e91;text-shadow:2px 2px 0 #fff,4px 4px 0 #c9b5ff}
+header>p{color:#87658d}
+main{position:relative}
+.panel{background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(255,239,249,.94));border:2px solid white;border-radius:25px;box-shadow:0 0 0 2px #e7a5cf,0 9px 0 #d8c6f5,0 14px 28px rgba(120,76,133,.12);position:relative}
+.panel:after{content:"✧";position:absolute;right:13px;top:8px;color:#ed78b7;font-size:19px;pointer-events:none}
+input{background:#fff;border:1.5px solid #e7b2d3;color:#563c59}
+input:focus{outline:3px solid #f8c7e3;outline-offset:1px}
+button,.tutorial-trigger{background:linear-gradient(180deg,#ff9bce,#ed5ba8);color:white;border:1px solid #fff;box-shadow:0 3px 0 #bd4b91,0 5px 10px rgba(190,75,145,.16);border-radius:999px;font-family:Arial,sans-serif;font-weight:700}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #bd4b91}
+.tutorial-trigger{background:linear-gradient(180deg,#fff,#e8e2ff);color:#9c4d91;border:1px solid #fff;box-shadow:0 0 0 1px #d9b5eb,0 3px 0 #c9b5ff}
+#tutorialDialog{border:2px solid white;border-radius:24px;background:linear-gradient(145deg,#fff,#fff0f8);box-shadow:0 0 0 3px #e7a5cf;color:var(--y2k-ink);font-family:Arial,sans-serif}
+#tutorialDialog::backdrop{background:rgba(66,40,75,.5);backdrop-filter:blur(5px)}
+#tutorialDialog h2{color:#d83e91;font-weight:800}
+.couple-names{background:linear-gradient(90deg,#fff,#ffe7f4,#f0eaff);border:1px solid #e9a8d1;color:#a3448a;font-weight:700}
+.camera-collage{gap:5px;padding:7px;background:linear-gradient(135deg,#fff,#f6cce6 45%,#d9ceff);border:2px solid white;border-radius:20px;box-shadow:0 0 0 2px #df9bc8,0 7px 0 #c9b5ff;overflow:hidden}
+.camera-cell{border:1px solid rgba(255,255,255,.9);border-radius:9px;background:linear-gradient(135deg,#f8dff0,#e5e0ff);color:#9c6598}
+.camera-cell .camera-guide{inset:9px;border:1px solid rgba(255,255,255,.85);border-radius:5px}
+.live-preview{border-radius:10px}
+.live-preview video,.camera-cell img,.camera-cell video{border-radius:8px}
+.live-label{background:rgba(218,69,151,.86)!important;border:1px solid rgba(255,255,255,.8);font-family:Arial,sans-serif!important;font-weight:700!important}
+.live-preview .live-state,.camera-cell .live-state{font-family:Arial,sans-serif;text-shadow:0 1px 4px #000}
+.slot{border:2px solid white;box-shadow:0 0 0 1px #e4acd0;background:#f7e7f2}
+#count{color:#e34c9f;font-family:Arial,sans-serif;font-weight:900}
+#status,#boothStatus,#nameStatus{color:#936b92}
+footer{color:#a16b99;font-family:Arial,sans-serif}
+@media(max-width:380px){h1{font-size:27px}.panel{padding:14px}.camera-collage{padding:5px;gap:4px}}
+
 </style>
 </head>
 <body>
