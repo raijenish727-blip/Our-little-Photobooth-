@@ -459,8 +459,11 @@ function showCollageDownload(){
   const link=document.getElementById("collageDownloadLink");
   const preview=document.getElementById("collagePreview");
   link.href=collageObjectUrl;
+  link.download="our-little-photobooth.jpg";
+  link.textContent="Tap to download collage";
   preview.src=collageObjectUrl;
   fallback.classList.remove("hidden");
+  fallback.scrollIntoView({behavior:"smooth",block:"center"});
 }
 document.getElementById("shareCollage").onclick=async()=>{
   if(!preparedCollageFile){
