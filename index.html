@@ -46,6 +46,7 @@ footer{padding:25px;color:#8b7b69;font-size:13px}
 <section class="panel hidden" id="booth">
 <h2 id="roleTitle">Our photobooth</h2>
 <p>Room code: <strong id="codeDisplay"></strong></p>
+<div class="panel"><label for="displayName">Your display name</label><input id="displayName" maxlength="24" placeholder="Enter your name"><button id="saveName">Save my name</button><p id="nameStatus">Choose the name shown on your photos.</p></div>
 <button id="copyCode">Copy room code</button>
 <button id="shareInvite">Share website + room code</button>
 <p id="progress">0 of 4 photos taken</p>
@@ -70,6 +71,7 @@ let user, roomId, roomCode, role, stream, channel;
 let photos = [];
 let galleryRenderVersion = 0;
 let preparedCollageFile = null;
+let displayNames = {mine:"Mine", hers:"Hers"};
 const video = document.getElementById("camera");
 const statusEl = document.getElementById("status");
 
@@ -100,6 +102,7 @@ async function enterRoom(result){
   document.getElementById("roleTitle").textContent=
     role==="mine"?"Your side · Mine ♡":"Your side · Hers ♡";
   document.getElementById("codeDisplay").textContent=roomCode;
+  await loadNames();
   await loadPhotos();
   subscribe();
 }
@@ -162,6 +165,36 @@ async function loadPhotos(){
   await renderGallery();
 }
 
+async function loadNames(){
+  const {data,error}=await db.from("room_members")
+    .select("user_id,role,display_name").eq("room_id",roomId);
+  if(error) throw error;
+  displayNames={mine:"Mine",hers:"Hers"};
+  for(const member of (data||[])){
+    if(member.role==="mine"||member.role==="hers"){
+      displayNames[member.role]=member.display_name || displayNames[member.role];
+    }
+  }
+  document.getElementById("displayName").value=displayNames[role] || "";
+  await renderGallery();
+}
+
+document.getElementById("saveName").onclick=async()=>{
+  const name=document.getElementById("displayName").value.trim();
+  if(!name){document.getElementById("nameStatus").textContent="Please enter a name.";return;}
+  try{
+    const {error}=await db.from("room_members")
+      .update({display_name:name})
+      .eq("room_id",roomId).eq("user_id",user.id);
+    if(error) throw error;
+    displayNames[role]=name;
+    document.getElementById("nameStatus").textContent="Your name is saved ♡";
+    await renderGallery();
+  }catch(e){
+    document.getElementById("nameStatus").textContent="Could not save name: "+e.message;
+  }
+};
+
 function subscribe(){
   if(channel) db.removeChannel(channel);
   channel=db.channel("room-"+roomId)
@@ -169,6 +202,10 @@ function subscribe(){
       event:"*",schema:"public",table:"photos",
       filter:"room_id=eq."+roomId
     },()=>loadPhotos().catch(e=>status(e.message)))
+    .on("postgres_changes",{
+      event:"*",schema:"public",table:"room_members",
+      filter:"room_id=eq."+roomId
+    },()=>loadNames().catch(e=>status(e.message)))
     .subscribe();
 }
 
@@ -186,7 +223,7 @@ async function renderGallery(){
       box.className = "slot";
 
       const label = document.createElement("small");
-      label.textContent = (side === "mine" ? "Mine" : "Hers") + " · " + slot;
+      label.textContent = (displayNames[side] || (side === "mine" ? "Mine" : "Hers")) + " · " + slot;
       box.appendChild(label);
       gallery.appendChild(box);
       slots.push({ box, photo });
@@ -381,7 +418,7 @@ document.getElementById("download").onclick=async()=>{
         ctx.fillStyle="#443b32";
         ctx.font="22px Georgia";
         ctx.textAlign="center";
-        ctx.fillText(side==="mine"?"MINE":"HERS",x+220,y+455);
+        ctx.fillText((displayNames[side] || (side==="mine"?"Mine":"Hers")).toUpperCase(),x+220,y+455);
       }
       ctx.fillStyle="#d9c8b8";
       ctx.fillRect(60,y+490,885,2);
