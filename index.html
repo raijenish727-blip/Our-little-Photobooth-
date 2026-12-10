@@ -27,7 +27,7 @@ video{width:100%;height:100%;object-fit:cover;border-radius:15px;background:#211
 .camera-cell{position:relative;aspect-ratio:1/1;min-width:0;overflow:hidden;background:#e8dfd5;border:0;border-radius:0;box-shadow:none;display:flex;align-items:center;justify-content:center;color:#817365;font-size:12px}
 .camera-cell img,.camera-cell video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0}
 .camera-cell video{transform:scaleX(-1);filter:grayscale(1)}
-.camera-cell .camera-guide{position:absolute;inset:8px;border:1px solid rgba(255,255,255,.8);pointer-events:none}
+.camera-cell .camera-guide{position:absolute;inset:8px;border:1px solid rgba(255,255,255,.8);pointer-events:none}.camera-cell .live-label{position:absolute;z-index:4;left:8px;top:8px;padding:6px 9px;border-radius:8px;background:rgba(40,34,29,.72);color:white;font:12px Georgia}.camera-cell .live-state{position:absolute;z-index:4;bottom:8px;left:8px;right:8px;color:white;font:11px Georgia;text-shadow:0 1px 3px #000}
 .camera-cell.active{outline:0;box-shadow:inset 0 0 0 2px rgba(255,255,255,.8)}
 .camera-tile{min-width:0;background:transparent;line-height:normal}
 .camera-cell-label{display:none}
@@ -629,10 +629,14 @@ function renderCameraCollage(){
   if(!collage) return;
   const mineLive=document.getElementById("mineLive");
   const hersLive=document.getElementById("hersLive");
-  collage.innerHTML="";
-  collage.appendChild(mineLive);
-  collage.appendChild(hersLive);
+  // Keep the live videos parked in their role containers before placing each
+  // one into that role's next empty photo frame.
   arrangeLivePreviews();
+  collage.innerHTML="";
+  const nextSlots={};
+  for(const side of ["mine","hers"]){
+    nextSlots[side]=[1,2,3,4].find(n=>!photos.some(p=>p.role===side&&Number(p.slot)===n));
+  }
   for(let slot=1;slot<=4;slot++){
     for(const side of ["mine","hers"]){
       const tile=document.createElement("div");
@@ -654,7 +658,7 @@ function renderCameraCollage(){
           remove.type="button";
           remove.textContent="Delete photo";
           remove.setAttribute("aria-label","Delete your photo "+slot);
-          remove.style.cssText="position:absolute;z-index:3;bottom:8px;left:50%;transform:translateX(-50%);margin:0;padding:7px 10px;border-radius:9px;background:rgba(68,59,50,.9);color:white;font:12px Georgia;white-space:nowrap";
+          remove.style.cssText="position:absolute;z-index:5;bottom:8px;left:50%;transform:translateX(-50%);margin:0;padding:7px 10px;border-radius:9px;background:rgba(68,59,50,.9);color:white;font:12px Georgia;white-space:nowrap";
           remove.onclick=async()=>{
             if(!confirm("Delete your photo "+slot+"? You can take it again.")) return;
             remove.disabled=true;
@@ -678,6 +682,20 @@ function renderCameraCollage(){
           };
           cell.appendChild(remove);
         }
+      }else if(nextSlots[side]===slot){
+        const liveVideo=(side===role)?video:remoteVideo;
+        const liveLabel=document.createElement("span");
+        liveLabel.className="live-label";
+        liveLabel.textContent=(displayNames[side]||side)+" · live";
+        const liveState=document.createElement("span");
+        liveState.className="live-state";
+        liveState.textContent=(side===role)
+          ? (stream?"Your camera is live":"Start your camera")
+          : (remoteCameraStream?"Connected · live ♡":"Waiting for the other camera");
+        cell.appendChild(liveVideo);
+        cell.appendChild(liveLabel);
+        cell.appendChild(liveState);
+        cell.classList.add("active");
       }else{
         cell.textContent="Waiting for photo ♡";
       }
