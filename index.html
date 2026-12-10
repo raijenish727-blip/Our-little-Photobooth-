@@ -97,6 +97,37 @@ let displayNames = {mine:"Mine", hers:"Hers"};
 const ROOM_SESSION_KEY = "ourLittlePhotoboothRoom";
 const video = document.getElementById("camera");
 const remoteVideo = document.getElementById("remoteCamera");
+
+function setLocalLiveState(message){
+  const id=role==="mine"?"mineLiveState":"hersLiveState";
+  const el=document.getElementById(id);
+  if(el) el.textContent=message;
+}
+function setRemoteLiveState(message){
+  const id=role==="mine"?"hersLiveState":"mineLiveState";
+  const el=document.getElementById(id);
+  if(el) el.textContent=message;
+}
+function arrangeLivePreviews(){
+  const mineCell=document.getElementById("mineLive");
+  const hersCell=document.getElementById("hersLive");
+  if(!mineCell||!hersCell||!role) return;
+  const mineLabel=mineCell.querySelector(".live-label");
+  const hersLabel=hersCell.querySelector(".live-label");
+  if(role==="mine"){
+    mineCell.insertBefore(video,mineLabel);
+    hersCell.insertBefore(remoteVideo,hersLabel);
+    mineLabel.textContent=(displayNames.mine||"Mine")+" · live";
+    hersLabel.textContent=(displayNames.hers||"Hers")+" · live";
+  }else{
+    mineCell.insertBefore(remoteVideo,mineLabel);
+    hersCell.insertBefore(video,hersLabel);
+    mineLabel.textContent=(displayNames.mine||"Mine")+" · live";
+    hersLabel.textContent=(displayNames.hers||"Hers")+" · live";
+  }
+  setLocalLiveState(stream?"Your camera is live":"Start your camera");
+  setRemoteLiveState(remoteCameraStream?"Connected · live ♡":"Waiting for the other camera");
+}
 const statusEl = document.getElementById("status");
 
 function status(message){
@@ -183,6 +214,7 @@ async function enterRoom(result){
   roomId=result.room_id;
   roomCode=result.room_code;
   role=membership.role;
+  arrangeLivePreviews();
   localStorage.setItem(ROOM_SESSION_KEY, JSON.stringify({roomId,roomCode,role}));
   document.getElementById("start").classList.add("hidden");
   document.getElementById("booth").classList.remove("hidden");
@@ -403,8 +435,7 @@ function closePeerConnection(){
   pendingIceCandidates=[];
   offerInProgress=false;
   if(remoteVideo) remoteVideo.srcObject=null;
-  const remoteState=document.getElementById("hersLiveState");
-  if(remoteState) remoteState.textContent="Waiting for her camera";
+  setRemoteLiveState("Waiting for the other camera");
 }
 
 function ensurePeerConnection(){
@@ -422,14 +453,14 @@ function ensurePeerConnection(){
       ? event.streams[0]
       : new MediaStream([event.track]);
     remoteVideo.srcObject=remoteCameraStream;
-    document.getElementById("hersLiveState").textContent="Connected · live ♡";
+    setRemoteLiveState("Connected · live ♡");
     remoteVideo.play().catch(()=>{});
     setCaptureButtonsEnabled(true);
   };
   peerConnection.onconnectionstatechange=()=>{
     const state=peerConnection?peerConnection.connectionState:"closed";
     if(state==="failed"||state==="disconnected"){
-      document.getElementById("hersLiveState").textContent="Live view disconnected";
+      setRemoteLiveState("Live view disconnected");
       status("The other camera disconnected. Try starting the camera again on both phones.");
     }
   };
@@ -442,7 +473,7 @@ function ensurePeerConnection(){
 async function announceCameraReady(){
   if(!stream||!channel) return;
   ensurePeerConnection();
-  document.getElementById("mineLiveState").textContent="Your camera is live";
+  setLocalLiveState("Your camera is live");
   await sendRoomEvent("booth-control",{kind:"camera-ready",role});
   if(role==="mine"&&remoteCameraReady) await createLiveOffer();
 }
@@ -499,7 +530,7 @@ async function handleBoothControl(message){
   if(message.kind==="camera-stopped"){
     remoteCameraReady=false;
     if(remoteVideo) remoteVideo.srcObject=null;
-    document.getElementById("hersLiveState").textContent="Her camera is off";
+    setRemoteLiveState("The other camera is off");
     return;
   }
   if(message.kind==="capture-request"&&message.targetRole===role){
@@ -598,6 +629,7 @@ function renderCameraCollage(){
   collage.innerHTML="";
   collage.appendChild(mineLive);
   collage.appendChild(hersLive);
+  arrangeLivePreviews();
   for(let slot=1;slot<=4;slot++){
     for(const side of ["mine","hers"]){
       const tile=document.createElement("div");
@@ -678,7 +710,7 @@ document.getElementById("startCamera").onclick=async()=>{
     video.play().catch(()=>{});
     ensurePeerConnection();
     await announceCameraReady();
-    document.getElementById("mineLiveState").textContent="Your camera is live";
+    setLocalLiveState("Your camera is live");
     document.getElementById("startCamera").disabled=true;
     document.getElementById("stopCamera").disabled=false;
     setCaptureButtonsEnabled(true);
@@ -696,7 +728,7 @@ document.getElementById("stopCamera").onclick=async()=>{
   if(peerConnection){
     closePeerConnection();
   }
-  document.getElementById("mineLiveState").textContent="Start your camera";
+  setLocalLiveState("Start your camera");
   document.getElementById("startCamera").disabled=false;
   setCaptureButtonsEnabled(false);
 };
