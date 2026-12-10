@@ -3,7 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Our Little Photobooth 🤍</title>
+<title>Photobooth by Jenish 🤍</title>
+<meta name="description" content="A little shared photobooth by Jenish.">
+<meta property="og:title" content="Photobooth by Jenish 🤍">
+<meta property="og:description" content="Create a room, take photos together, and keep your little memories.">
+<meta name="twitter:title" content="Photobooth by Jenish 🤍">
+<meta name="twitter:description" content="A little shared photobooth by Jenish.">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
@@ -30,7 +35,7 @@ footer{padding:25px;color:#8b7b69;font-size:13px}
 </head>
 <body>
 <header>
-<h1>Our Little Photobooth ♡</h1>
+<h1>Photobooth by Jenish ♡</h1>
 <p>Two hearts, one little album.</p>
 </header>
 <main>
@@ -201,7 +206,7 @@ document.getElementById("shareInvite").onclick=async()=>{
     if(typeof navigator.share==="function"){
       // Put the complete invite in the text field. Some Android share targets
       // omit the separate url field, so the room code is also embedded in the URL.
-      await navigator.share({title:"Our Little Photobooth ♡",text:message});
+      await navigator.share({title:"Photobooth by Jenish ♡",text:message});
       status("Invite shared with the room code ♡");
     }else if(navigator.clipboard && navigator.clipboard.writeText){
       await navigator.clipboard.writeText(message);
