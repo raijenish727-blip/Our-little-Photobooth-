@@ -85,6 +85,7 @@ const SUPABASE_URL = "https://iardkymrovliqqnvufta.supabase.co";
 const SUPABASE_KEY = "sb_publishable_qt4P40JWKIvwyWhCRCMIVw_ANQlHnnR";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let user, roomId, roomCode, role, stream, channel, peerConnection;
+let channelReady=false;
 let remoteCameraStream = null;
 let remoteCameraReady = false;
 let pendingIceCandidates = [];
@@ -306,6 +307,7 @@ document.getElementById("switchRoom").onclick=()=>{
   setCaptureButtonsEnabled(false);
   if(channel) db.removeChannel(channel);
   channel=null;
+  channelReady=false;
   localStorage.removeItem(ROOM_SESSION_KEY);
   roomId=null;roomCode=null;role=null;photos=[];
   document.getElementById("booth").classList.add("hidden");
@@ -412,6 +414,7 @@ function subscribe(){
       filter:"room_id=eq."+roomId
     },()=>loadNames().catch(e=>status(e.message)))
     .subscribe(async state=>{
+      channelReady=state==="SUBSCRIBED";
       if(state==="SUBSCRIBED"){
         status("Room connected. Start your camera to connect the live views ♡");
         if(stream) await announceCameraReady();
@@ -420,7 +423,7 @@ function subscribe(){
 }
 
 async function sendRoomEvent(event,payload){
-  if(!channel) throw new Error("Room connection is not ready yet.");
+  if(!channel||!channelReady) throw new Error("Wait for the room connection to finish, then try again.");
   const result=await channel.send({type:"broadcast",event,payload:{...payload,from:user.id}});
   if(result!=="ok") throw new Error("Could not send the live camera signal.");
 }
@@ -471,7 +474,7 @@ function ensurePeerConnection(){
 }
 
 async function announceCameraReady(){
-  if(!stream||!channel) return;
+  if(!stream||!channel||!channelReady) return;
   ensurePeerConnection();
   setLocalLiveState("Your camera is live");
   await sendRoomEvent("booth-control",{kind:"camera-ready",role});
@@ -535,12 +538,12 @@ async function handleBoothControl(message){
   }
   if(message.kind==="capture-request"&&message.targetRole===role){
     if(!stream){
-      await sendRoomEvent("booth-control",{kind:"capture-result",requestId:message.requestId,ok:false,reason:"Start your camera first."});
+      await sendRoomEvent("booth-control",{kind:"capture-result",requestId:message.requestId,targetRole:role,ok:false,reason:"Start your camera first."});
       return;
     }
     try{
       await captureLocalPhoto();
-      await sendRoomEvent("booth-control",{kind:"capture-result",requestId:message.requestId,ok:true});
+      await sendRoomEvent("booth-control",{kind:"capture-result",requestId:message.requestId,targetRole:role,ok:true});
     }catch(e){
       await sendRoomEvent("booth-control",{kind:"capture-result",requestId:message.requestId,ok:false,reason:e.message});
     }
