@@ -42,7 +42,6 @@ video{width:100%;height:100%;object-fit:cover;border-radius:15px;background:#211
 .hidden{display:none}
 #status{font-size:14px;overflow-wrap:anywhere}
 footer{padding:25px;color:#8b7b69;font-size:13px}
-.live-video-panel{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.live-video-box{position:relative;aspect-ratio:4/3;background:#211d19;border-radius:14px;overflow:hidden}.live-video-box video{width:100%;height:100%;object-fit:cover;border-radius:0;transform:none;filter:grayscale(1)}.live-video-box .live-label{position:absolute;left:8px;bottom:7px;color:white;background:#0008;padding:4px 7px;border-radius:7px;font:12px Arial}
 </style>
 </head>
 <body>
@@ -68,7 +67,6 @@ footer{padding:25px;color:#8b7b69;font-size:13px}
 <button id="copyCode">Copy room code</button>
 <button id="shareInvite">Share website + room code</button>
 <p id="progress">0 of 4 photos taken</p>
-<div class="live-video-panel" id="liveVideoPanel"><div class="live-video-box"><video id="localLiveVideo" autoplay playsinline muted></video><span class="live-label">You</span></div><div class="live-video-box"><video id="remoteLiveVideo" autoplay playsinline></video><span class="live-label">Your partner</span></div></div><p id="liveStatus">Start your camera on both phones to connect live ♡</p>
 <p class="camera-step" id="captureStep">Your next photo: 1 of 4</p>
 <video id="camera" autoplay playsinline muted></video><div class="camera-collage" id="cameraCollage" aria-label="Live Mine and Hers four-photo collage"></div>
 <div id="count"></div>
@@ -87,10 +85,6 @@ const SUPABASE_URL = "https://iardkymrovliqqnvufta.supabase.co";
 const SUPABASE_KEY = "sb_publishable_qt4P40JWKIvwyWhCRCMIVw_ANQlHnnR";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let user, roomId, roomCode, role, stream, channel;
-let peerConnection=null, pendingIceCandidates=[];
-const rtcConfig={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]};
-const remoteLiveVideo=document.getElementById("remoteLiveVideo");
-const localLiveVideo=document.getElementById("localLiveVideo");
 let photos = [];
 let galleryRenderVersion = 0;
 let preparedCollageFile = null;
@@ -365,32 +359,6 @@ document.getElementById("saveName").onclick=async()=>{
 function subscribe(){
   if(channel) db.removeChannel(channel);
   channel=db.channel("room-"+roomId)
-    .on("broadcast",{event:"rtc-ready"},async()=>{
-      if(role==="mine" && stream) await createRtcOffer();
-    })
-    .on("broadcast",{event:"rtc-offer"},async({payload})=>{
-      try{
-        await ensurePeerConnection();
-        await peerConnection.setRemoteDescription(payload.description);
-        for(const candidate of pendingIceCandidates.splice(0)) await peerConnection.addIceCandidate(candidate);
-        const answer=await peerConnection.createAnswer();
-        await peerConnection.setLocalDescription(answer);
-        await channel.send({type:"broadcast",event:"rtc-answer",payload:{description:peerConnection.localDescription}});
-      }catch(e){setLiveStatus("Video connection error: "+e.message);}
-    })
-    .on("broadcast",{event:"rtc-answer"},async({payload})=>{
-      try{
-        if(!peerConnection) return;
-        await peerConnection.setRemoteDescription(payload.description);
-        for(const candidate of pendingIceCandidates.splice(0)) await peerConnection.addIceCandidate(candidate);
-      }catch(e){setLiveStatus("Video connection error: "+e.message);}
-    })
-    .on("broadcast",{event:"rtc-ice"},async({payload})=>{
-      try{
-        if(!peerConnection || !peerConnection.remoteDescription){pendingIceCandidates.push(payload.candidate);return;}
-        await peerConnection.addIceCandidate(payload.candidate);
-      }catch(e){console.warn("ICE candidate error",e);}
-    })
     .on("postgres_changes",{
       event:"*",schema:"public",table:"photos",
       filter:"room_id=eq."+roomId
@@ -400,36 +368,6 @@ function subscribe(){
       filter:"room_id=eq."+roomId
     },()=>loadNames().catch(e=>status(e.message)))
     .subscribe();
-}
-
-function setLiveStatus(message){const el=document.getElementById("liveStatus");if(el)el.textContent=message;}
-async function ensurePeerConnection(){
-  if(peerConnection)return peerConnection;
-  peerConnection=new RTCPeerConnection(rtcConfig);pendingIceCandidates=[];
-  if(stream)stream.getTracks().forEach(track=>peerConnection.addTrack(track,stream));
-  peerConnection.ontrack=event=>{remoteLiveVideo.srcObject=event.streams[0];setLiveStatus("You're connected live together ♡");};
-  peerConnection.onicecandidate=event=>{if(event.candidate&&channel)channel.send({type:"broadcast",event:"rtc-ice",payload:{candidate:event.candidate}});};
-  peerConnection.onconnectionstatechange=()=>{const state=peerConnection.connectionState;if(state==="connected")setLiveStatus("You're connected live together ♡");else if(state==="connecting")setLiveStatus("Connecting your live cameras…");else if(state==="disconnected"||state==="failed")setLiveStatus("Live video disconnected. Try starting the camera again.");};
-  return peerConnection;
-}
-async function createRtcOffer(){
-  if(!stream||!channel)return;
-  const pc=await ensurePeerConnection();if(pc.localDescription)return;
-  const offer=await pc.createOffer();await pc.setLocalDescription(offer);
-  await channel.send({type:"broadcast",event:"rtc-offer",payload:{description:pc.localDescription}});
-  setLiveStatus("Calling the other camera…");
-}
-async function startLiveConnection(){
-  if(!channel||!stream)return;
-  await ensurePeerConnection();localLiveVideo.srcObject=stream;
-  setLiveStatus("Camera ready. Waiting for your partner's camera…");
-  await channel.send({type:"broadcast",event:"rtc-ready",payload:{role}});
-
-}
-function stopLiveConnection(){
-  if(peerConnection){peerConnection.ontrack=null;peerConnection.close();peerConnection=null;}
-  pendingIceCandidates=[];remoteLiveVideo.srcObject=null;localLiveVideo.srcObject=null;
-  setLiveStatus("Start your camera on both phones to connect live ♡");
 }
 
 function renderCameraCollage(){
