@@ -84,6 +84,36 @@ button:active{transform:translateY(2px);box-shadow:0 1px 0 #bd4b91}
 footer{color:#a16b99;font-family:Arial,sans-serif}
 @media(max-width:380px){h1{font-size:27px}.panel{padding:14px}.camera-collage{padding:5px;gap:4px}}
 
+
+/* Per-device theme and photo filter controls */
+.preference-panel{margin:14px 0;padding:14px;border:1px solid #e9b4d5;border-radius:18px;background:rgba(255,255,255,.72);text-align:left}
+.preference-panel h3{margin:0 0 10px;color:#b84b91;font-size:15px}
+.preference-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.preference-row label{display:block;font-size:12px;color:#875d83;margin-bottom:5px}
+.preference-row select{width:100%;min-width:0;padding:11px;border:1px solid #e4acd0;border-radius:12px;background:#fff;color:#593d5a;font:inherit}
+.preference-note{font-size:11px;color:#936b92;margin:9px 0 0}
+body[data-theme="dreamy"]{background:linear-gradient(145deg,#fff0f6,#ffe1ed 48%,#f8eaff);color:#69475d}
+body[data-theme="dreamy"] .panel{background:linear-gradient(145deg,#fffafd,#fff0f6);box-shadow:0 0 0 2px #f2b8d2,0 8px 0 #f7d5e5,0 14px 28px rgba(150,90,120,.1)}
+body[data-theme="dreamy"] button{background:linear-gradient(180deg,#ffb5d4,#f27eae);box-shadow:0 3px 0 #d66b9b}
+body[data-theme="dreamy"] h1{color:#e66a9f;text-shadow:2px 2px white,4px 4px #f6c6dc}
+body[data-theme="lavender"]{background:linear-gradient(145deg,#f7f1ff,#e8e0ff 52%,#e7f1ff);color:#51436f}
+body[data-theme="lavender"] .panel{background:linear-gradient(145deg,#fff,#f4efff);box-shadow:0 0 0 2px #c7b6ed,0 8px 0 #b8a5e7,0 14px 28px rgba(90,70,140,.12)}
+body[data-theme="lavender"] button{background:linear-gradient(180deg,#bda8f4,#9278d8);box-shadow:0 3px 0 #705bb4}
+body[data-theme="lavender"] h1{color:#8567c8;text-shadow:2px 2px white,4px 4px #c9b9f0}
+body[data-theme="midnight"]{background:radial-gradient(circle at 50% 0%,#43365f,#171629 72%);color:#f7eefa}
+body[data-theme="midnight"] header>p,body[data-theme="midnight"] footer,body[data-theme="midnight"] #status,body[data-theme="midnight"] #boothStatus,body[data-theme="midnight"] #nameStatus{color:#d5c4ed}
+body[data-theme="midnight"] .panel{background:linear-gradient(145deg,#302844,#211d32);border-color:#8d76b8;box-shadow:0 0 0 2px #705b9c,0 8px 0 #493b6c,0 14px 28px rgba(0,0,0,.25)}
+body[data-theme="midnight"] h1,body[data-theme="midnight"] .panel h2,body[data-theme="midnight"] .preference-panel h3{color:#f2b8df}
+body[data-theme="midnight"] .preference-panel{background:rgba(40,32,58,.9);border-color:#806aa7}
+body[data-theme="midnight"] .preference-row label,body[data-theme="midnight"] .preference-note{color:#d7c5ec}
+body[data-theme="midnight"] .preference-row select{background:#211b32;color:#fff;border-color:#8d76b8}
+body[data-theme="midnight"] input{background:#211b32;color:#fff;border-color:#8d76b8}
+body[data-theme="midnight"] .couple-names{background:#342945;color:#f7d8ef;border-color:#8d76b8}
+body[data-theme="midnight"] button{background:linear-gradient(180deg,#b78bd9,#805eb4);box-shadow:0 3px 0 #59417f}
+body[data-theme="midnight"] .camera-collage{background:linear-gradient(135deg,#b78bd9,#43365f);border-color:#e9dafa}
+body[data-theme="midnight"] #tutorialDialog{background:#302844;color:#f7eefa;border-color:#8d76b8}
+body[data-theme="midnight"] #tutorialDialog h2{color:#f2b8df}
+
 </style>
 </head>
 <body>
@@ -99,6 +129,7 @@ footer{color:#a16b99;font-family:Arial,sans-serif}
 <li><strong>Create a room:</strong> On the first phone, tap <strong>Create room · Mine</strong>. Share the room code with the other person.</li>
 <li><strong>Join together:</strong> On the second phone, enter that code and tap <strong>Join room · Hers</strong>. Keep both phones in the same room.</li>
 <li><strong>Add your names:</strong> Each person can enter a display name and tap <strong>Save my name</strong>.</li>
+<li><strong>Choose your look:</strong> Each phone can choose its own theme and photo filter in the “Make it yours” panel. Soft Glow adds a gentle bright, warm finish to your photos.</li>
 <li><strong>Allow camera access:</strong> Both people tap <strong>Start camera</strong> and allow the browser to use the camera.</li>
 <li><strong>Take the photos:</strong> Use <strong>Take Mine photo</strong> on the Mine phone and <strong>Take Hers photo</strong> on the Hers phone. Each photo has a 3-second countdown and fills the next empty frame, from 1 to 4. Start the camera on both phones before taking photos.</li>
 <li><strong>Make your collage:</strong> When you're ready, tap <strong>Prepare photo collage</strong> to create one combined collage with Mine and Hers photos side by side.</li>
@@ -124,6 +155,14 @@ footer{color:#a16b99;font-family:Arial,sans-serif}
 <p id="coupleNames" class="couple-names">Mine: Mine ♡ Hers: Hers</p>
 <button id="switchRoom">Join another room</button>
 <div class="panel"><label for="displayName">Your display name</label><input id="displayName" maxlength="24" placeholder="Enter your name"><button id="saveName">Save my name</button><p id="nameStatus">Choose the name shown on your photos.</p></div>
+<div class="preference-panel" aria-label="Personal appearance settings">
+<h3>Make it yours ✧</h3>
+<div class="preference-row">
+<div><label for="themeChoice">Your theme</label><select id="themeChoice"><option value="y2k">Y2K Chrome 💿</option><option value="dreamy">Dreamy Pink 🎀</option><option value="lavender">Lavender Dream 💜</option><option value="midnight">Midnight Glow 🌙</option></select></div>
+<div><label for="photoFilter">Your photo filter</label><select id="photoFilter"><option value="mono">Classic Mono</option><option value="glow">Soft Glow ✨</option></select></div>
+</div>
+<p class="preference-note">Your theme and filter are saved on this device. Each person can choose their own look.</p>
+</div>
 <button id="copyCode">Copy room code</button>
 <button id="shareInvite">Share website + room code</button>
 <p id="progress">0 of 4 photos taken</p>
@@ -158,6 +197,30 @@ let displayNames = {mine:"Mine", hers:"Hers"};
 const ROOM_SESSION_KEY = "ourLittlePhotoboothRoom";
 const video = document.getElementById("camera");
 const remoteVideo = document.getElementById("remoteCamera");
+
+const THEME_KEY="ourLittlePhotoboothTheme";
+const FILTER_KEY="ourLittlePhotoboothFilter";
+function applyTheme(theme){
+  const allowed=["y2k","dreamy","lavender","midnight"];
+  const value=allowed.includes(theme)?theme:"y2k";
+  document.body.dataset.theme=value;
+  const picker=document.getElementById("themeChoice");
+  if(picker) picker.value=value;
+  try{localStorage.setItem(THEME_KEY,value)}catch(e){}
+}
+function applyPhotoFilter(filter){
+  const value=filter==="glow"?"glow":"mono";
+  const picker=document.getElementById("photoFilter");
+  if(picker) picker.value=value;
+  if(video) video.style.filter=value==="glow"
+    ?"brightness(1.1) contrast(1.03) saturate(1.18) drop-shadow(0 0 7px rgba(255,210,235,.9))"
+    :"grayscale(1)";
+  try{localStorage.setItem(FILTER_KEY,value)}catch(e){}
+}
+function selectedPhotoFilter(){
+  try{return localStorage.getItem(FILTER_KEY)==="glow"?"glow":"mono"}catch(e){return "mono"}
+}
+
 
 function setLocalLiveState(message){
   const id=role==="mine"?"mineLiveState":"hersLiveState";
@@ -661,13 +724,21 @@ async function captureLocalPhoto(){
   const ctx=canvas.getContext("2d");
   ctx.translate(canvas.width,0);
   ctx.scale(-1,1);
-  ctx.drawImage(video,0,0,canvas.width,canvas.height);
-  const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
-  for(let i=0;i<pixels.data.length;i+=4){
-    const gray=Math.round(.2126*pixels.data[i]+.7152*pixels.data[i+1]+.0722*pixels.data[i+2]);
-    pixels.data[i]=gray;pixels.data[i+1]=gray;pixels.data[i+2]=gray;
+  const filter=selectedPhotoFilter();
+  if(filter==="glow"){
+    ctx.filter="brightness(1.09) contrast(1.02) saturate(1.16)";
+    ctx.drawImage(video,0,0,canvas.width,canvas.height);
+    ctx.filter="none";
+    const glow=ctx.createRadialGradient(canvas.width*.5,canvas.height*.42,canvas.width*.08,canvas.width*.5,canvas.height*.42,canvas.width*.78);
+    glow.addColorStop(0,"rgba(255,238,248,.08)");
+    glow.addColorStop(1,"rgba(255,190,220,.16)");
+    ctx.fillStyle=glow;
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+  }else{
+    ctx.filter="grayscale(1)";
+    ctx.drawImage(video,0,0,canvas.width,canvas.height);
+    ctx.filter="none";
   }
-  ctx.putImageData(pixels,0,0);
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.90));
   if(!blob) throw new Error("Could not capture photo.");
   const path=roomId+"/"+role+"/"+slot+".jpg";
@@ -967,6 +1038,11 @@ document.getElementById("download").onclick=async()=>{
     button.textContent="Download combined collage";
   }
 };
+applyTheme((()=>{try{return localStorage.getItem(THEME_KEY)||"y2k"}catch(e){return "y2k"}})());
+applyPhotoFilter(selectedPhotoFilter());
+document.getElementById("themeChoice").addEventListener("change",e=>applyTheme(e.target.value));
+document.getElementById("photoFilter").addEventListener("change",e=>applyPhotoFilter(e.target.value));
+
 const tutorialDialog=document.getElementById("tutorialDialog");
 document.getElementById("openTutorial").addEventListener("click",()=>{
   if(!tutorialDialog.open) tutorialDialog.showModal();
