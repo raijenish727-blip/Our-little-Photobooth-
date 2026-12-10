@@ -86,7 +86,11 @@ footer{padding:25px;color:#8b7b69;font-size:13px}
 const SUPABASE_URL = "https://iardkymrovliqqnvufta.supabase.co";
 const SUPABASE_KEY = "sb_publishable_qt4P40JWKIvwyWhCRCMIVw_ANQlHnnR";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-let user, roomId, roomCode, role, stream, channel;\nlet peerConnection=null, pendingIceCandidates=[];\nconst rtcConfig={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]};\nconst remoteLiveVideo=document.getElementById("remoteLiveVideo");\nconst localLiveVideo=document.getElementById("localLiveVideo");
+let user, roomId, roomCode, role, stream, channel;
+let peerConnection=null, pendingIceCandidates=[];
+const rtcConfig={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]};
+const remoteLiveVideo=document.getElementById("remoteLiveVideo");
+const localLiveVideo=document.getElementById("localLiveVideo");
 let photos = [];
 let galleryRenderVersion = 0;
 let preparedCollageFile = null;
