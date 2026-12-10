@@ -60,6 +60,7 @@ footer{padding:25px;color:#8b7b69;font-size:13px}
 <div class="grid" id="gallery"></div>
 <button id="download">Prepare photo collage</button>
 <button id="shareCollage" class="hidden">Share photo collage</button>
+<div id="collageFallback" class="panel hidden"><p>If sharing does not open, tap below to download your photo strip. You can also press and hold the preview to save it.</p><a id="collageDownloadLink" download="our-little-photobooth.jpg" style="display:inline-block;padding:13px 18px;background:#55483c;color:white;border-radius:12px;text-decoration:none">Tap to download collage</a><img id="collagePreview" alt="Your finished photobooth collage" style="display:block;width:100%;height:auto;margin-top:14px;border-radius:10px"></div>
 </section>
 </main>
 <footer>Made with love, just for us ♡</footer>
@@ -319,29 +320,39 @@ document.getElementById("capture").onclick=async()=>{
   }
 };
 
+let collageObjectUrl = null;
+function showCollageDownload(){
+  if(!preparedCollageFile) return;
+  if(collageObjectUrl) URL.revokeObjectURL(collageObjectUrl);
+  collageObjectUrl=URL.createObjectURL(preparedCollageFile);
+  const fallback=document.getElementById("collageFallback");
+  const link=document.getElementById("collageDownloadLink");
+  const preview=document.getElementById("collagePreview");
+  link.href=collageObjectUrl;
+  preview.src=collageObjectUrl;
+  fallback.classList.remove("hidden");
+}
 document.getElementById("shareCollage").onclick=async()=>{
   if(!preparedCollageFile){
     status("Prepare your collage first.");
     return;
   }
   try{
-    if(navigator.share && navigator.canShare && navigator.canShare({files:[preparedCollageFile]})){
+    if(typeof navigator.share==="function" && typeof navigator.canShare==="function" && navigator.canShare({files:[preparedCollageFile]})){
       await navigator.share({files:[preparedCollageFile],title:"Our Little Photobooth ♡"});
-      status("Collage shared ♡ Choose Save Image if you want it in Photos.");
+      status("Share menu opened. Choose WhatsApp, another app, or Save if offered.");
     }else{
-      const url=URL.createObjectURL(preparedCollageFile);
-      const link=document.createElement("a");
-      link.href=url;
-      link.download="our-little-photobooth.jpg";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      status("Sharing files isn't supported here. The collage download was started.");
-      setTimeout(()=>URL.revokeObjectURL(url),60000);
+      showCollageDownload();
+      status("Your collage is ready below. Tap 'Tap to download collage', or press and hold the preview to save it.");
     }
   }catch(e){
-    if(e.name==="AbortError") status("Sharing cancelled ♡");
-    else status("Share error: "+e.message);
+    if(e.name==="AbortError"){
+      status("Sharing cancelled ♡ Your collage is still ready below.");
+      showCollageDownload();
+    }else{
+      showCollageDownload();
+      status("The share menu could not open. Use the download link or press and hold the preview below.");
+    }
   }
 };
 
@@ -352,7 +363,7 @@ document.getElementById("download").onclick=async()=>{
     button.textContent="Making your photo strip...";
     const canvas=document.createElement("canvas");
     canvas.width=1000;
-    canvas.height=2300;
+    canvas.height=2500;
     const ctx=canvas.getContext("2d");
     ctx.fillStyle="#f5eee3";
     ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -441,7 +452,8 @@ document.getElementById("download").onclick=async()=>{
     // preserving the browser's required user gesture after the async image work.
     preparedCollageFile=file;
     document.getElementById("shareCollage").classList.remove("hidden");
-    status("Your collage is ready ♡ Tap Share photo collage to send or save it.");
+    showCollageDownload();
+    status("Your collage is ready ♡ Tap Share photo collage, or use the download link below.");
   }catch(e){
     if(e.name==="AbortError"){
       status("Save cancelled. Your photo strip is still here ♡");
