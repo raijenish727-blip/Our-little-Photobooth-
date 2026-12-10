@@ -391,6 +391,35 @@ function renderCameraCollage(){
             cell.appendChild(img);
           }
         });
+        if(side===role){
+          const remove=document.createElement("button");
+          remove.type="button";
+          remove.textContent="Delete photo";
+          remove.setAttribute("aria-label","Delete your photo "+slot);
+          remove.style.cssText="position:absolute;z-index:3;bottom:8px;left:50%;transform:translateX(-50%);margin:0;padding:7px 10px;border-radius:9px;background:rgba(68,59,50,.9);color:white;font:12px Georgia;white-space:nowrap";
+          remove.onclick=async()=>{
+            if(!confirm("Delete your photo "+slot+"? You can take it again.")) return;
+            remove.disabled=true;
+            remove.textContent="Deleting…";
+            try{
+              const {error:rowError}=await db.from("photos").delete()
+                .eq("id",photo.id).eq("room_id",roomId).eq("user_id",user.id);
+              if(rowError) throw rowError;
+              const {error:storageError}=await db.storage.from("couple-photos").remove([photo.photo_url]);
+              if(storageError) console.warn("Photo row deleted; storage cleanup failed:",storageError.message);
+              await loadPhotos();
+              status("Photo "+slot+" deleted. You can take it again ♡");
+              const next=[1,2,3,4].find(n=>!photos.some(p=>p.role===role&&Number(p.slot)===n));
+              document.getElementById("captureStep").textContent=next
+                ? "Your next photo: "+next+" of 4"
+                : "All 4 frames are filled! ♡";
+            }catch(e){
+              status("Could not delete photo: "+e.message);
+              renderCameraCollage();
+            }
+          };
+          cell.appendChild(remove);
+        }
       }else if(isNext){
         cell.classList.add("active");
         if(stream){
