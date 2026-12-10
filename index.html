@@ -420,7 +420,7 @@ async function startLiveConnection(){
   await ensurePeerConnection();localLiveVideo.srcObject=stream;
   setLiveStatus("Camera ready. Waiting for your partner's camera…");
   await channel.send({type:"broadcast",event:"rtc-ready",payload:{role}});
-  if(role==="mine")await createRtcOffer();
+
 }
 function stopLiveConnection(){
   if(peerConnection){peerConnection.ontrack=null;peerConnection.close();peerConnection=null;}
