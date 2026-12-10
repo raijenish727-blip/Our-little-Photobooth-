@@ -13,7 +13,15 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f5eee3;color:#443b32;font-family:Georgia,serif;text-align:center}
-header{padding:28px 15px 12px}
+header{padding:64px 15px 12px;position:relative}
+.tutorial-trigger{position:absolute;top:12px;right:14px;margin:0;padding:10px 13px;font-size:13px;background:#fffaf2;color:#55483c;border:1px solid #d8c8b4;border-radius:999px}
+#tutorialDialog{width:min(92vw,480px);max-height:82vh;overflow:auto;border:1px solid #e5d8c7;border-radius:20px;padding:22px;background:#fffaf2;color:#443b32;font-family:Georgia,serif}
+#tutorialDialog::backdrop{background:rgba(35,29,24,.58)}
+#tutorialDialog h2{margin:4px 0 12px;font-weight:normal}
+#tutorialDialog ol{text-align:left;padding-left:23px;line-height:1.55}
+#tutorialDialog li{margin:0 0 11px}
+#tutorialDialog p{text-align:left;line-height:1.5}
+#tutorialDialog .tutorial-close{display:block;margin:16px auto 0;min-width:120px}
 h1{font-size:32px;font-weight:normal;margin:8px}
 p{color:#817365}
 main{max-width:540px;margin:auto;padding:15px}
@@ -46,9 +54,26 @@ footer{padding:25px;color:#8b7b69;font-size:13px}
 </head>
 <body>
 <header>
+<button type="button" class="tutorial-trigger" id="openTutorial">How to use ♡</button>
 <h1>Photobooth by Jenish ♡</h1>
 <p>Two hearts, one little album.</p>
 </header>
+<dialog id="tutorialDialog" aria-labelledby="tutorialTitle">
+<h2 id="tutorialTitle">How to use our photobooth ♡</h2>
+<p>A little guide for taking your photos together.</p>
+<ol>
+<li><strong>Create a room:</strong> On the first phone, tap <strong>Create room · Mine</strong>. Share the room code with the other person.</li>
+<li><strong>Join together:</strong> On the second phone, enter that code and tap <strong>Join room · Hers</strong>. Keep both phones in the same room.</li>
+<li><strong>Add your names:</strong> Each person can enter a display name and tap <strong>Save my name</strong>.</li>
+<li><strong>Allow camera access:</strong> Both people tap <strong>Start camera</strong> and allow the browser to use the camera.</li>
+<li><strong>Take the photos:</strong> Use <strong>Take Mine photo</strong> on the Mine phone and <strong>Take Hers photo</strong> on the Hers phone. Each photo has a 3-second countdown and fills the next empty frame, from 1 to 4. Start the camera on both phones before taking photos.</li>
+<li><strong>Make your collage:</strong> When you're ready, tap <strong>Prepare photo collage</strong> to create one combined collage with Mine and Hers photos side by side.</li>
+<li><strong>Save or share:</strong> Use the download link or <strong>Share photo collage</strong>. On Android, opening the website in Chrome usually makes downloading easier.</li>
+<li><strong>Start another set:</strong> After preparing the collage, the Mine phone can tap <strong>Create new collage</strong>. Share the new room code so the other phone can join.</li>
+</ol>
+<p><strong>Tip:</strong> Keep the page open while taking photos, and make sure both phones have an internet connection.</p>
+<button type="button" class="tutorial-close" id="closeTutorial">Got it ♡</button>
+</dialog>
 <main>
 <section class="panel" id="start">
 <h2>Welcome, love 🤍</h2>
@@ -903,6 +928,14 @@ document.getElementById("download").onclick=async()=>{
     button.textContent="Download combined collage";
   }
 };
+const tutorialDialog=document.getElementById("tutorialDialog");
+document.getElementById("openTutorial").addEventListener("click",()=>{
+  if(!tutorialDialog.open) tutorialDialog.showModal();
+});
+document.getElementById("closeTutorial").addEventListener("click",()=>{
+  tutorialDialog.close();
+});
+
 document.getElementById("newCollage").onclick=async()=>{
   if(role!=="mine"){
     status("Ask the Mine phone to create the next collage, then join its new room code.");
