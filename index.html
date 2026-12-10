@@ -261,46 +261,117 @@ document.getElementById("capture").onclick=async()=>{
 };
 
 document.getElementById("download").onclick=async()=>{
+  const button=document.getElementById("download");
   try{
+    button.disabled=true;
+    button.textContent="Making your photo strip...";
     const canvas=document.createElement("canvas");
-    canvas.width=1200;canvas.height=1800;
+    canvas.width=1000;
+    canvas.height=2440;
     const ctx=canvas.getContext("2d");
-    ctx.fillStyle="#f5eee3";ctx.fillRect(0,0,1200,1800);
-    ctx.fillStyle="#443b32";ctx.textAlign="center";
-    ctx.font="48px Georgia";
-    ctx.fillText("Our Little Photobooth ♡",600,85);
+    ctx.fillStyle="#f5eee3";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
 
-    for(let i=0;i<8;i++){
-      const side=i<4?"mine":"hers";
-      const slot=i%4+1;
-      const p=photos.find(x=>x.role===side&&x.slot===slot);
-      const x=70+(i%2)*550,y=140+Math.floor(i/2)*400;
-      if(p){
-        const {data,error}=await db.storage.from("couple-photos")
-          .createSignedUrl(p.photo_url,3600);
-        if(!error){
-          const img=new Image();
-          img.crossOrigin="anonymous";
-          img.src=data.signedUrl;
-          await new Promise((resolve,reject)=>{
-            img.onload=resolve;img.onerror=reject;
-          });
-          ctx.save();
-          ctx.filter="grayscale(1)";
-          ctx.drawImage(img,x,y,500,330);
-          ctx.restore();
-        }
-      }
-      ctx.fillStyle="#443b32";
-      ctx.font="24px Georgia";
-      ctx.textAlign="center";
-      ctx.fillText(side.toUpperCase()+" · "+slot,x+250,y+360);
+    // Polaroid-style vertical strip: Mine and Hers are paired by pose.
+    ctx.fillStyle="#443b32";
+    ctx.textAlign="center";
+    ctx.font="48px Georgia";
+    ctx.fillText("Our Little Photobooth ♡",500,85);
+    ctx.font="22px Georgia";
+    ctx.fillStyle="#817365";
+    ctx.fillText("two hearts · one little album",500,125);
+
+    async function loadPhoto(photo){
+      const {data,error}=await db.storage.from("couple-photos")
+        .createSignedUrl(photo.photo_url,3600);
+      if(error || !data) throw error || new Error("Could not prepare a photo.");
+      const img=new Image();
+      img.crossOrigin="anonymous";
+      img.src=data.signedUrl;
+      await new Promise((resolve,reject)=>{
+        img.onload=resolve;
+        img.onerror=()=>reject(new Error("A photo could not be loaded. Please try again."));
+      });
+      return img;
     }
-    const link=document.createElement("a");
-    link.download="our-little-photobooth.jpg";
-    link.href=canvas.toDataURL("image/jpeg",.92);
-    link.click();
-  }catch(e){status("Collage error: "+e.message)}
+
+    function drawCover(img,x,y,w,h){
+      const scale=Math.max(w/img.width,h/img.height);
+      const sw=w/scale,sh=h/scale;
+      const sx=(img.width-sw)/2,sy=(img.height-sh)/2;
+      ctx.save();
+      ctx.filter="grayscale(1) contrast(1.05)";
+      ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h);
+      ctx.restore();
+    }
+
+    for(let slot=1;slot<=4;slot++){
+      const y=175+(slot-1)*550;
+      const cardX=45,cardY=y-18,cardW=910,cardH=510;
+      ctx.fillStyle="#fffaf5";
+      ctx.fillRect(cardX,cardY,cardW,cardH);
+
+      for(const [index,side] of ["mine","hers"].entries()){
+        const x=70+index*440;
+        const photo=photos.find(p=>p.role===side&&Number(p.slot)===slot);
+        ctx.fillStyle="#e9dfd4";
+        ctx.fillRect(x,y,420,420);
+        if(photo){
+          const img=await loadPhoto(photo);
+          drawCover(img,x,y,420,420);
+        }else{
+          ctx.fillStyle="#817365";
+          ctx.font="26px Georgia";
+          ctx.textAlign="center";
+          ctx.fillText("Waiting for photo ♡",x+210,y+220);
+        }
+        ctx.fillStyle="#443b32";
+        ctx.font="22px Georgia";
+        ctx.textAlign="center";
+        ctx.fillText(side==="mine"?"MINE":"HERS",x+210,y+455);
+      }
+      ctx.fillStyle="#d9c8b8";
+      ctx.fillRect(70,y+490,860,2);
+    }
+
+    ctx.fillStyle="#817365";
+    ctx.font="22px Georgia";
+    ctx.textAlign="center";
+    ctx.fillText("made with love ♡",500,2390);
+
+    const blob=await new Promise((resolve,reject)=>{
+      canvas.toBlob(result=>{
+        if(result) resolve(result);
+        else reject(new Error("The image could not be created."));
+      },"image/jpeg",0.94);
+    });
+    const file=new File([blob],"our-little-photobooth.jpg",{type:"image/jpeg"});
+
+    // iPhone/iPad: open the native share sheet so the user can choose Save Image.
+    if(navigator.canShare && navigator.canShare({files:[file]}) && navigator.share){
+      await navigator.share({files:[file],title:"Our Little Photobooth"});
+      status("Your photo strip is ready ♡ Choose Save Image in the share sheet.");
+    }else{
+      const url=URL.createObjectURL(blob);
+      const link=document.createElement("a");
+      link.href=url;
+      link.download="our-little-photobooth.jpg";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      status("Your photo strip is ready. If it opens in a new tab, press and hold the image to save it.");
+      setTimeout(()=>URL.revokeObjectURL(url),60000);
+    }
+  }catch(e){
+    if(e.name==="AbortError"){
+      status("Save cancelled. Your photo strip is still here ♡");
+    }else{
+      status("Download error: "+e.message);
+    }
+  }finally{
+    button.disabled=false;
+    button.textContent="Download combined collage";
+  }
 };
 </script>
 </body>
