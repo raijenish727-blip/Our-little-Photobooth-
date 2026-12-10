@@ -283,16 +283,21 @@ document.getElementById("download").onclick=async()=>{
 
     async function loadPhoto(photo){
       const {data,error}=await db.storage.from("couple-photos")
-        .createSignedUrl(photo.photo_url,3600);
-      if(error || !data) throw error || new Error("Could not prepare a photo.");
+        .download(photo.photo_url);
+      if(error || !data) throw error || new Error("Could not download photo "+photo.slot+".");
+      const localUrl=URL.createObjectURL(data);
       const img=new Image();
-      img.crossOrigin="anonymous";
-      img.src=data.signedUrl;
-      await new Promise((resolve,reject)=>{
-        img.onload=resolve;
-        img.onerror=()=>reject(new Error("A photo could not be loaded. Please try again."));
-      });
-      return img;
+      try{
+        img.src=localUrl;
+        await new Promise((resolve,reject)=>{
+          img.onload=resolve;
+          img.onerror=()=>reject(new Error("Photo "+photo.slot+" could not be decoded by this browser."));
+        });
+        return img;
+      }catch(error){
+        URL.revokeObjectURL(localUrl);
+        throw error;
+      }
     }
 
     function drawCover(img,x,y,w,h){
