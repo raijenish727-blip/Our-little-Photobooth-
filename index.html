@@ -55,6 +55,7 @@ footer{padding:25px;color:#8b7b69;font-size:13px}
 <div class="panel"><label for="displayName">Your display name</label><input id="displayName" maxlength="24" placeholder="Enter your name"><button id="saveName">Save my name</button><p id="nameStatus">Choose the name shown on your photos.</p></div>
 <button id="copyCode">Copy room code</button>
 <button id="shareInvite">Share website + room code</button>
+<button id="shareInstagram" type="button">Share on Instagram</button>
 <p id="progress">0 of 4 photos taken</p>
 <video id="camera" autoplay playsinline muted></video>
 <div id="count"></div>
@@ -195,6 +196,20 @@ window.addEventListener("DOMContentLoaded", ()=>{
 document.getElementById("copyCode").onclick=async()=>{
   await navigator.clipboard.writeText(roomCode);
   status("Room code copied!");
+};
+
+document.getElementById("shareInstagram").onclick=async()=>{
+  const inviteUrl=new URL(location.href.split("?")[0]);
+  inviteUrl.searchParams.set("room",roomCode);
+  const message="Join our little photobooth ♡\\nOpen this link to join: "+inviteUrl.toString()+"\\nRoom code: "+roomCode;
+  // Open Instagram directly from the tap; the invite is copied for pasting into a DM.
+  window.open("https://www.instagram.com/direct/inbox/","_blank");
+  try{
+    await navigator.clipboard.writeText(message);
+    status("Invite copied! Paste the website link and room code into your Instagram DM ♡");
+  }catch(e){
+    status("Instagram opened. Copy the website link and room code from the Share website + room code option, then paste them into your DM.");
+  }
 };
 
 document.getElementById("shareInvite").onclick=async()=>{
