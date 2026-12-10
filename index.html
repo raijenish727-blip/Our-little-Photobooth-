@@ -29,9 +29,11 @@ video{width:100%;height:100%;object-fit:cover;border-radius:15px;background:#211
 .camera-cell video{transform:scaleX(-1);filter:grayscale(1)}
 .camera-cell .camera-guide{position:absolute;inset:8px;border:1px solid rgba(255,255,255,.8);pointer-events:none}
 .camera-cell.active{outline:2px solid #9a8065;outline-offset:-2px}
-.camera-cell-label{font-size:12px;color:#55483c;padding:5px 2px 8px;background:#fffaf2;grid-column:span 1;margin-top:-7px}
+.camera-tile{min-width:0;background:#fffaf2}
+.camera-cell-label{font-size:12px;color:#55483c;padding:6px 2px 8px;background:#fffaf2}
 .camera-step{font-size:15px;color:#817365;margin:12px 0 5px}
 #camera{display:none}
+.camera-cell #camera{display:block}
 #count{font-size:64px;margin:8px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;align-items:start}
 .slot{min-width:0;background:#eee3d4;border-radius:12px;overflow:hidden;min-height:120px}
@@ -317,6 +319,8 @@ function renderCameraCollage(){
   collage.innerHTML="";
   for(let slot=1;slot<=4;slot++){
     for(const side of ["mine","hers"]){
+      const tile=document.createElement("div");
+      tile.className="camera-tile";
       const cell=document.createElement("div");
       cell.className="camera-cell";
       const photo=photos.find(p=>p.role===side&&Number(p.slot)===slot);
@@ -343,11 +347,12 @@ function renderCameraCollage(){
       }else{
         cell.textContent="Waiting for photo ♡";
       }
-      collage.appendChild(cell);
+      tile.appendChild(cell);
       const label=document.createElement("div");
       label.className="camera-cell-label";
       label.textContent=(displayNames[side]|| (side==="mine"?"Mine":"Hers"))+" · "+slot;
-      collage.appendChild(label);
+      tile.appendChild(label);
+      collage.appendChild(tile);
     }
   }
 }
