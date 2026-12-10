@@ -102,14 +102,66 @@ function status(message){
   }
 }
 
+// Guest-only authentication. Supabase persists and refreshes this session
+// in this browser; each phone gets its own anonymous user.
 async function signIn(){
   const {data,error}=await db.auth.getSession();
   if(error) throw error;
-  if(data.session){user=data.session.user;return}
+  if(data.session){
+    const {data:verified,error:verifyError}=await db.auth.getUser();
+    if(verifyError) throw verifyError;
+    if(!verified.user) throw new Error("Your guest session expired. Please try again.");
+    if(!verified.user.is_anonymous){
+      throw new Error("This photobooth uses guest sessions. Please use a browser without another Supabase account signed in.");
+    }
+    user=verified.user;
+    return;
+  }
   const result=await db.auth.signInAnonymously();
   if(result.error) throw result.error;
+  if(!result.data.user || !result.data.user.is_anonymous){
+    throw new Error("Supabase did not create a guest session. Check that Anonymous Sign-Ins are enabled.");
+  }
   user=result.data.user;
 }
+
+// The booth section is a protected in-page route. Never reveal it unless
+// the current browser has a valid anonymous session and is a member of the room.
+async function requireGuestRoom(room){
+  const {data:authData,error:authError}=await db.auth.getUser();
+  if(authError) throw authError;
+  if(!authData.user || !authData.user.is_anonymous){
+    throw new Error("Please continue as a guest before opening the photobooth.");
+  }
+  const {data:membership,error:membershipError}=await db.from("room_members")
+    .select("room_id,user_id,role")
+    .eq("room_id",room.room_id)
+    .eq("user_id",authData.user.id)
+    .maybeSingle();
+  if(membershipError) throw membershipError;
+  if(!membership) throw new Error("You are not a member of this room. Join with its room code first.");
+  user=authData.user;
+  return membership;
+}
+
+// If the guest session is removed or expires, immediately close the protected booth.
+db.auth.onAuthStateChange((event,session)=>{
+  if(event==="SIGNED_OUT" || !session){
+    user=null;
+    if(stream) stream.getTracks().forEach(track=>track.stop());
+    stream=null;
+    video.srcObject=null;
+    if(channel) db.removeChannel(channel);
+    channel=null;
+    roomId=null;roomCode=null;role=null;photos=[];
+    localStorage.removeItem(ROOM_SESSION_KEY);
+    document.getElementById("booth").classList.add("hidden");
+    document.getElementById("start").classList.remove("hidden");
+    status("Your guest session ended. Create or join a room to continue.");
+  }else{
+    user=session.user;
+  }
+});
 
 async function enterRoom(result){
   // Supabase table-returning RPCs may return a one-row array; normalize both shapes.
@@ -117,9 +169,10 @@ async function enterRoom(result){
   if(!result || !result.room_id || !result.room_code || !result.role){
     throw new Error("The room service returned incomplete room details. Please try again.");
   }
+  const membership=await requireGuestRoom(result);
   roomId=result.room_id;
   roomCode=result.room_code;
-  role=result.role;
+  role=membership.role;
   localStorage.setItem(ROOM_SESSION_KEY, JSON.stringify({roomId,roomCode,role}));
   document.getElementById("start").classList.add("hidden");
   document.getElementById("booth").classList.remove("hidden");
@@ -219,11 +272,17 @@ document.getElementById("switchRoom").onclick=()=>{
 };
 
 window.addEventListener("DOMContentLoaded", async()=>{
-  const restored=await restoreRoom();
-  const invitedCode=new URLSearchParams(location.search).get("room");
-  if(invitedCode && !restored){
-    document.getElementById("roomCode").value=invitedCode.toUpperCase();
-    status("Room code loaded from your invitation. Tap Join room to enter ♡");
+  // Keep the protected area closed until the session and room membership validate.
+  document.getElementById("booth").classList.add("hidden");
+  try{
+    const restored=await restoreRoom();
+    const invitedCode=new URLSearchParams(location.search).get("room");
+    if(invitedCode && !restored){
+      document.getElementById("roomCode").value=invitedCode.toUpperCase();
+      status("Room code loaded from your invitation. Tap Join room to enter ♡");
+    }
+  }catch(e){
+    status("Guest authentication is not ready: "+e.message);
   }
 });
 
