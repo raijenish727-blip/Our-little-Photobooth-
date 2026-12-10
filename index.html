@@ -47,6 +47,7 @@ footer{padding:25px;color:#8b7b69;font-size:13px}
 <h2 id="roleTitle">Our photobooth</h2>
 <p>Room code: <strong id="codeDisplay"></strong></p>
 <button id="copyCode">Copy room code</button>
+<button id="shareInvite">Share website + room code</button>
 <p id="progress">0 of 4 photos taken</p>
 <video id="camera" autoplay playsinline muted></video>
 <div id="count"></div>
@@ -56,7 +57,8 @@ footer{padding:25px;color:#8b7b69;font-size:13px}
 <h3>Our photos</h3>
  <p id="boothStatus">Ready to take photos ♡</p> 
 <div class="grid" id="gallery"></div>
-<button id="download">Download combined collage</button>
+<button id="download">Prepare photo collage</button>
+<button id="shareCollage" class="hidden">Share photo collage</button>
 </section>
 </main>
 <footer>Made with love, just for us ♡</footer>
@@ -67,6 +69,7 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let user, roomId, roomCode, role, stream, channel;
 let photos = [];
 let galleryRenderVersion = 0;
+let preparedCollageFile = null;
 const video = document.getElementById("camera");
 const statusEl = document.getElementById("status");
 
@@ -126,6 +129,25 @@ document.getElementById("join").onclick=async()=>{
 document.getElementById("copyCode").onclick=async()=>{
   await navigator.clipboard.writeText(roomCode);
   status("Room code copied!");
+};
+
+document.getElementById("shareInvite").onclick=async()=>{
+  const url=location.href.split("?")[0];
+  const message="Join our little photobooth ♡\\nOpen this link: "+url+"\\nEnter our room code: "+roomCode;
+  try{
+    if(navigator.share){
+      await navigator.share({title:"Our Little Photobooth ♡",text:message,url});
+      status("Invite shared! ♡");
+    }else if(navigator.clipboard && navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(message);
+      status("Invite and room code copied. Paste it into WhatsApp, Instagram, or another app.");
+    }else{
+      throw new Error("Sharing is not available in this browser. Copy the room code and website link manually.");
+    }
+  }catch(e){
+    if(e.name==="AbortError") status("Sharing cancelled ♡");
+    else status("Share error: "+e.message);
+  }
 };
 
 async function loadPhotos(){
@@ -260,6 +282,32 @@ document.getElementById("capture").onclick=async()=>{
   }
 };
 
+document.getElementById("shareCollage").onclick=async()=>{
+  if(!preparedCollageFile){
+    status("Prepare your collage first.");
+    return;
+  }
+  try{
+    if(navigator.share && navigator.canShare && navigator.canShare({files:[preparedCollageFile]})){
+      await navigator.share({files:[preparedCollageFile],title:"Our Little Photobooth ♡"});
+      status("Collage shared ♡ Choose Save Image if you want it in Photos.");
+    }else{
+      const url=URL.createObjectURL(preparedCollageFile);
+      const link=document.createElement("a");
+      link.href=url;
+      link.download="our-little-photobooth.jpg";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      status("Sharing files isn't supported here. The collage download was started.");
+      setTimeout(()=>URL.revokeObjectURL(url),60000);
+    }
+  }catch(e){
+    if(e.name==="AbortError") status("Sharing cancelled ♡");
+    else status("Share error: "+e.message);
+  }
+};
+
 document.getElementById("download").onclick=async()=>{
   const button=document.getElementById("download");
   try{
@@ -352,21 +400,11 @@ document.getElementById("download").onclick=async()=>{
     });
     const file=new File([blob],"our-little-photobooth.jpg",{type:"image/jpeg"});
 
-    // iPhone/iPad: open the native share sheet so the user can choose Save Image.
-    if(navigator.canShare && navigator.canShare({files:[file]}) && navigator.share){
-      await navigator.share({files:[file],title:"Our Little Photobooth"});
-      status("Your photo strip is ready ♡ Choose Save Image in the share sheet.");
-    }else{
-      const url=URL.createObjectURL(blob);
-      const link=document.createElement("a");
-      link.href=url;
-      link.download="our-little-photobooth.jpg";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      status("Your photo strip is ready. If it opens in a new tab, press and hold the image to save it.");
-      setTimeout(()=>URL.revokeObjectURL(url),60000);
-    }
+    // Prepare the file first. A separate user tap below opens the share sheet,
+    // preserving the browser's required user gesture after the async image work.
+    preparedCollageFile=file;
+    document.getElementById("shareCollage").classList.remove("hidden");
+    status("Your collage is ready ♡ Tap Share photo collage to send or save it.");
   }catch(e){
     if(e.name==="AbortError"){
       status("Save cancelled. Your photo strip is still here ♡");
