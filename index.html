@@ -103,6 +103,11 @@ async function signIn(){
 }
 
 async function enterRoom(result){
+  // Supabase table-returning RPCs may return a one-row array; normalize both shapes.
+  if(Array.isArray(result)) result=result[0];
+  if(!result || !result.room_id || !result.room_code || !result.role){
+    throw new Error("The room service returned incomplete room details. Please try again.");
+  }
   roomId=result.room_id;
   roomCode=result.room_code;
   role=result.role;
@@ -112,19 +117,34 @@ async function enterRoom(result){
   document.getElementById("roleTitle").textContent=
     role==="mine"?"Your side · Mine ♡":"Your side · Hers ♡";
   document.getElementById("codeDisplay").textContent=roomCode;
-  await loadNames();
-  await loadPhotos();
   subscribe();
+  // A gallery/name issue should not undo successful room creation or joining.
+  try{
+    await loadNames();
+    await loadPhotos();
+    status("Your room is ready ♡");
+  }catch(e){
+    status("Room connected, but some room details could not load: "+e.message);
+  }
 }
 
 document.getElementById("create").onclick=async()=>{
+  const button=document.getElementById("create");
+  if(button.disabled) return;
+  button.disabled=true;
+  button.textContent="Creating room...";
   try{
     status("Creating your room...");
     await signIn();
     const {data,error}=await db.rpc("create_booth_room");
     if(error) throw error;
     await enterRoom(data);
-  }catch(e){status(e.message)}
+  }catch(e){
+    status("Could not create room: "+(e && e.message ? e.message : String(e)));
+  }finally{
+    button.disabled=false;
+    button.textContent="Create room · Mine";
+  }
 };
 
 document.getElementById("join").onclick=async()=>{
@@ -140,33 +160,38 @@ document.getElementById("join").onclick=async()=>{
 };
 
 async function restoreRoom(){
+  const saved=localStorage.getItem(ROOM_SESSION_KEY);
+  if(!saved) return false;
   try{
-    await signIn();
-    const saved=localStorage.getItem(ROOM_SESSION_KEY);
-    if(!saved) return;
     const previous=JSON.parse(saved);
-    if(!previous.roomId || !previous.role || !previous.roomCode) throw new Error("Saved room details are incomplete.");
+    if(!previous.roomId || !previous.role || !previous.roomCode){
+      localStorage.removeItem(ROOM_SESSION_KEY);
+      throw new Error("Saved room details were incomplete.");
+    }
+    await signIn();
     const {data:member,error:memberError}=await db.from("room_members")
       .select("room_id,user_id,role").eq("room_id",previous.roomId)
       .eq("user_id",user.id).maybeSingle();
     if(memberError) throw memberError;
     if(!member){
       localStorage.removeItem(ROOM_SESSION_KEY);
-      status("Your previous room session has ended. Enter a room code to join again.");
-      return;
+      status("This browser no longer has access to the previous room. Enter its room code to join again.");
+      return false;
     }
     const {data:room,error:roomError}=await db.from("rooms")
       .select("id,room_code").eq("id",previous.roomId).maybeSingle();
     if(roomError) throw roomError;
     if(!room){
       localStorage.removeItem(ROOM_SESSION_KEY);
-      status("That room could not be found. Create or join another room.");
-      return;
+      status("That room no longer exists. Create or join another room.");
+      return false;
     }
     await enterRoom({room_id:room.id,room_code:room.room_code || previous.roomCode,role:member.role});
     status("Welcome back! You are back in your room ♡");
+    return true;
   }catch(e){
-    status("Could not restore your room: "+e.message+" You can join again with your room code.");
+    status("Could not restore your room: "+e.message+" You can still join with the room code.");
+    return false;
   }
 }
 
@@ -184,10 +209,10 @@ document.getElementById("switchRoom").onclick=()=>{
   status("Enter a room code to join, or create a new room.");
 };
 
-window.addEventListener("DOMContentLoaded", ()=>{
-  restoreRoom();
+window.addEventListener("DOMContentLoaded", async()=>{
+  const restored=await restoreRoom();
   const invitedCode=new URLSearchParams(location.search).get("room");
-  if(invitedCode && !roomId){
+  if(invitedCode && !restored){
     document.getElementById("roomCode").value=invitedCode.toUpperCase();
     status("Room code loaded from your invitation. Tap Join room to enter ♡");
   }
