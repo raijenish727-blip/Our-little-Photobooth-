@@ -230,7 +230,7 @@ document.getElementById("shareInstagram").onclick=async()=>{
   }
   const inviteUrl=new URL(location.href.split("?")[0]);
   inviteUrl.searchParams.set("room",roomCode);
-  const message="Join Photobooth by Jenish ♡\\nOpen this link to join: "+inviteUrl.toString()+"\\nRoom code: "+roomCode;
+  const message="Join Photobooth by Jenish ♡\nOpen this link to join: "+inviteUrl.toString()+"\nRoom code: "+roomCode;
   // Open the Instagram inbox from the user's tap; copy the full invitation first when possible.
   let copied=false;
   try{
