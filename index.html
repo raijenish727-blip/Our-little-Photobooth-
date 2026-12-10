@@ -315,7 +315,7 @@ document.getElementById("download").onclick=async()=>{
     button.textContent="Making your photo strip...";
     const canvas=document.createElement("canvas");
     canvas.width=1000;
-    canvas.height=2440;
+    canvas.height=2300;
     const ctx=canvas.getContext("2d");
     ctx.fillStyle="#f5eee3";
     ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -359,32 +359,32 @@ document.getElementById("download").onclick=async()=>{
     }
 
     for(let slot=1;slot<=4;slot++){
-      const y=175+(slot-1)*550;
+      const y=175+(slot-1)*510;
       const cardX=45,cardY=y-18,cardW=910,cardH=510;
       ctx.fillStyle="#fffaf5";
       ctx.fillRect(cardX,cardY,cardW,cardH);
 
       for(const [index,side] of ["mine","hers"].entries()){
-        const x=70+index*440;
+        const x=60+index*445;
         const photo=photos.find(p=>p.role===side&&Number(p.slot)===slot);
         ctx.fillStyle="#e9dfd4";
-        ctx.fillRect(x,y,420,420);
+        ctx.fillRect(x,y,440,420);
         if(photo){
           const img=await loadPhoto(photo);
-          drawCover(img,x,y,420,420);
+          drawCover(img,x,y,440,420);
         }else{
           ctx.fillStyle="#817365";
           ctx.font="26px Georgia";
           ctx.textAlign="center";
-          ctx.fillText("Waiting for photo ♡",x+210,y+220);
+          ctx.fillText("Waiting for photo ♡",x+220,y+220);
         }
         ctx.fillStyle="#443b32";
         ctx.font="22px Georgia";
         ctx.textAlign="center";
-        ctx.fillText(side==="mine"?"MINE":"HERS",x+210,y+455);
+        ctx.fillText(side==="mine"?"MINE":"HERS",x+220,y+455);
       }
       ctx.fillStyle="#d9c8b8";
-      ctx.fillRect(70,y+490,860,2);
+      ctx.fillRect(60,y+490,885,2);
     }
 
     ctx.fillStyle="#817365";
