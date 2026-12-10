@@ -22,11 +22,11 @@ input,button{font:inherit;border-radius:12px;padding:13px;border:1px solid #d8c8
 input{width:100%;margin:8px 0;background:white}
 button{background:#55483c;color:white;border:0;margin:5px;cursor:pointer}
 button:disabled{opacity:.5}
-video{width:100%;height:100%;object-fit:cover;border-radius:15px;background:#211d19;transform:scaleX(-1);filter:grayscale(1)}
+video{width:100%;height:100%;object-fit:cover;border-radius:15px;background:#211d19;transform:scaleX(-1) scaleY(-1);filter:grayscale(1)}
 .camera-collage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:14px 0;background:#fffaf2;overflow:hidden;width:100%;line-height:0}
 .camera-cell{position:relative;aspect-ratio:1/1;min-width:0;overflow:hidden;background:#e8dfd5;border:0;border-radius:0;box-shadow:none;display:flex;align-items:center;justify-content:center;color:#817365;font-size:12px}
 .camera-cell img,.camera-cell video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0}
-.camera-cell video{transform:scaleX(-1);filter:grayscale(1)}
+.camera-cell video{transform:scaleX(-1) scaleY(-1);filter:grayscale(1)}
 .camera-cell .camera-guide{position:absolute;inset:8px;border:1px solid rgba(255,255,255,.8);pointer-events:none}
 .camera-cell.active{outline:0;box-shadow:inset 0 0 0 2px rgba(255,255,255,.8)}
 .camera-tile{min-width:0;background:transparent;line-height:normal}
@@ -76,7 +76,7 @@ footer{padding:25px;color:#8b7b69;font-size:13px}
 <p id="boothStatus">Ready to take photos ♡</p>
 <button id="download">Prepare photo collage</button>
 <button id="shareCollage" class="hidden">Share photo collage</button>
-<div id="collageFallback" class="panel hidden"><p>If sharing does not open, tap below to download your photo strip. You can also press and hold the preview to save it.</p><a id="collageDownloadLink" download="our-little-photobooth.jpg" style="display:inline-block;padding:13px 18px;background:#55483c;color:white;border-radius:12px;text-decoration:none">Tap to download collage</a><img id="collagePreview" alt="Your finished photobooth collage" style="display:block;width:100%;height:auto;margin-top:14px;border-radius:10px"></div>
+<div id="collageFallback" class="panel hidden"><p><strong>Android tip ♡</strong><br>For the easiest download, open this page in Google Chrome. Tap the download link below, then check your Downloads folder for your collage. If it does not download, press and hold the preview and choose “Download image”.</p><a id="collageDownloadLink" download="our-little-photobooth.jpg" style="display:inline-block;padding:13px 18px;background:#55483c;color:white;border-radius:12px;text-decoration:none">Tap to download collage</a><img id="collagePreview" alt="Your finished photobooth collage" style="display:block;width:100%;height:auto;margin-top:14px;border-radius:10px"></div>
 </section>
 </main>
 <footer>Made with love, just for us ♡</footer>
@@ -463,8 +463,8 @@ document.getElementById("capture").onclick=async()=>{
     canvas.width=video.videoWidth;
     canvas.height=video.videoHeight;
     const ctx=canvas.getContext("2d");
-    ctx.translate(canvas.width,0);
-    ctx.scale(-1,1);
+    ctx.translate(canvas.width,canvas.height);
+    ctx.scale(-1,-1);
     ctx.filter="none";
     ctx.drawImage(video,0,0,canvas.width,canvas.height);
     // Apply monochrome directly to pixels so every phone stores the same filter.
@@ -519,7 +519,7 @@ function showCollageDownload(){
   const preview=document.getElementById("collagePreview");
   link.href=collageObjectUrl;
   link.download="our-little-photobooth.jpg";
-  link.textContent="Tap to download collage";
+  link.textContent="Download our collage ♡";
   preview.src=collageObjectUrl;
   fallback.classList.remove("hidden");
   fallback.scrollIntoView({behavior:"smooth",block:"center"});
@@ -535,7 +535,7 @@ document.getElementById("shareCollage").onclick=async()=>{
       status("Share menu opened. Choose WhatsApp, another app, or Save if offered.");
     }else{
       showCollageDownload();
-      status("Your collage is ready below. Tap 'Tap to download collage', or press and hold the preview to save it.");
+      status("Your collage is ready ♡ Android users: open this page in Chrome, then tap Download our collage below.");
     }
   }catch(e){
     if(e.name==="AbortError"){
@@ -543,7 +543,7 @@ document.getElementById("shareCollage").onclick=async()=>{
       showCollageDownload();
     }else{
       showCollageDownload();
-      status("The share menu could not open. Use the download link or press and hold the preview below.");
+      status("The share menu could not open. On Android, open this page in Chrome and tap Download our collage below.");
     }
   }
 };
@@ -645,7 +645,7 @@ document.getElementById("download").onclick=async()=>{
     preparedCollageFile=file;
     document.getElementById("shareCollage").classList.remove("hidden");
     showCollageDownload();
-    status("Your collage is ready ♡ Tap Share photo collage, or use the download link below.");
+    status("Your collage is ready ♡ On Android, open this page in Chrome and tap Download our collage below.");
   }catch(e){
     if(e.name==="AbortError"){
       status("Save cancelled. Your photo strip is still here ♡");
