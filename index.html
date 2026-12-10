@@ -224,16 +224,37 @@ document.getElementById("copyCode").onclick=async()=>{
 };
 
 document.getElementById("shareInstagram").onclick=async()=>{
+  if(!roomCode){
+    status("Create or join a room first, then share its invitation ♡");
+    return;
+  }
   const inviteUrl=new URL(location.href.split("?")[0]);
   inviteUrl.searchParams.set("room",roomCode);
-  const message="Join our little photobooth ♡\\nOpen this link to join: "+inviteUrl.toString()+"\\nRoom code: "+roomCode;
-  // Open Instagram directly from the tap; the invite is copied for pasting into a DM.
-  window.open("https://www.instagram.com/direct/inbox/","_blank");
+  const message="Join Photobooth by Jenish ♡\\nOpen this link to join: "+inviteUrl.toString()+"\\nRoom code: "+roomCode;
+  // Open the Instagram inbox from the user's tap; copy the full invitation first when possible.
+  let copied=false;
   try{
-    await navigator.clipboard.writeText(message);
-    status("Invite copied! Paste the website link and room code into your Instagram DM ♡");
-  }catch(e){
-    status("Instagram opened. Copy the website link and room code from the Share website + room code option, then paste them into your DM.");
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(message);
+      copied=true;
+    }
+  }catch(e){}
+  if(!copied){
+    const field=document.createElement("textarea");
+    field.value=message;
+    field.setAttribute("readonly","");
+    field.style.position="fixed";
+    field.style.opacity="0";
+    document.body.appendChild(field);
+    field.select();
+    try{copied=document.execCommand("copy");}catch(e){}
+    field.remove();
+  }
+  const opened=window.open("https://www.instagram.com/direct/inbox/","_blank");
+  if(copied){
+    status("Invitation copied with the website link and room code. In Instagram, open a chat and paste it ♡");
+  }else{
+    status("Instagram inbox opened if your browser allowed it. Copy the invitation using Share website + room code, then paste it into your DM.");
   }
 };
 
