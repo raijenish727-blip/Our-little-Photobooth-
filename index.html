@@ -178,7 +178,14 @@ document.getElementById("switchRoom").onclick=()=>{
   status("Enter a room code to join, or create a new room.");
 };
 
-window.addEventListener("DOMContentLoaded", restoreRoom);
+window.addEventListener("DOMContentLoaded", ()=>{
+  restoreRoom();
+  const invitedCode=new URLSearchParams(location.search).get("room");
+  if(invitedCode && !roomId){
+    document.getElementById("roomCode").value=invitedCode.toUpperCase();
+    status("Room code loaded from your invitation. Tap Join room to enter ♡");
+  }
+});
 
 document.getElementById("copyCode").onclick=async()=>{
   await navigator.clipboard.writeText(roomCode);
@@ -186,17 +193,21 @@ document.getElementById("copyCode").onclick=async()=>{
 };
 
 document.getElementById("shareInvite").onclick=async()=>{
-  const url=location.href.split("?")[0];
-  const message="Join our little photobooth ♡\\nOpen this link: "+url+"\\nEnter our room code: "+roomCode;
+  const inviteUrl=new URL(location.href.split("?")[0]);
+  inviteUrl.searchParams.set("room",roomCode);
+  const url=inviteUrl.toString();
+  const message="Join our little photobooth ♡\nOpen this link to join: "+url+"\nRoom code: "+roomCode;
   try{
-    if(navigator.share){
-      await navigator.share({title:"Our Little Photobooth ♡",text:message,url});
-      status("Invite shared! ♡");
+    if(typeof navigator.share==="function"){
+      // Put the complete invite in the text field. Some Android share targets
+      // omit the separate url field, so the room code is also embedded in the URL.
+      await navigator.share({title:"Our Little Photobooth ♡",text:message});
+      status("Invite shared with the room code ♡");
     }else if(navigator.clipboard && navigator.clipboard.writeText){
       await navigator.clipboard.writeText(message);
-      status("Invite and room code copied. Paste it into WhatsApp, Instagram, or another app.");
+      status("Website link and room code copied. Paste them into your messaging app.");
     }else{
-      throw new Error("Sharing is not available in this browser. Copy the room code and website link manually.");
+      throw new Error("Sharing is not available in this browser. Copy the link and room code shown on screen.");
     }
   }catch(e){
     if(e.name==="AbortError") status("Sharing cancelled ♡");
