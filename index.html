@@ -39,6 +39,7 @@ video{width:100%;height:100%;object-fit:cover;border-radius:15px;background:#211
 .camera-cell.active{outline:0;box-shadow:inset 0 0 0 2px rgba(255,255,255,.8)}
 .camera-tile{min-width:0;background:transparent;line-height:normal}
 .camera-cell-label{display:none}
+.couple-names{display:inline-block;margin:4px auto 12px;padding:9px 14px;border:1px solid #e5d8c7;border-radius:999px;background:#fffaf2;color:#55483c;font-size:14px;line-height:1.4}
 .camera-step{font-size:15px;color:#817365;margin:12px 0 5px}
 #camera{display:none}
 .camera-cell #camera{display:block}
@@ -87,6 +88,7 @@ footer{padding:25px;color:#8b7b69;font-size:13px}
 <section class="panel hidden" id="booth">
 <h2 id="roleTitle">Our photobooth</h2>
 <p>Room code: <strong id="codeDisplay"></strong></p>
+<p id="coupleNames" class="couple-names">Mine: Mine ♡ Hers: Hers</p>
 <button id="switchRoom">Join another room</button>
 <div class="panel"><label for="displayName">Your display name</label><input id="displayName" maxlength="24" placeholder="Enter your name"><button id="saveName">Save my name</button><p id="nameStatus">Choose the name shown on your photos.</p></div>
 <button id="copyCode">Copy room code</button>
@@ -406,6 +408,8 @@ async function loadNames(){
     }
   }
   document.getElementById("displayName").value=displayNames[role] || "";
+  const namesLine=document.getElementById("coupleNames");
+  if(namesLine) namesLine.textContent=(displayNames.mine||"Mine")+" ♡ "+(displayNames.hers||"Hers");
   await renderGallery();
 }
 
@@ -418,6 +422,8 @@ document.getElementById("saveName").onclick=async()=>{
       .eq("room_id",roomId).eq("user_id",user.id);
     if(error) throw error;
     displayNames[role]=name;
+    const namesLine=document.getElementById("coupleNames");
+    if(namesLine) namesLine.textContent=(displayNames.mine||"Mine")+" ♡ "+(displayNames.hers||"Hers");
     document.getElementById("nameStatus").textContent="Your name is saved ♡";
     await renderGallery();
   }catch(e){
