@@ -961,17 +961,37 @@ document.getElementById("download").onclick=async()=>{
     const palette=palettes[frameStyle]||palettes.classic;
     ctx.fillStyle=palette.paper;
     ctx.fillRect(0,0,canvas.width,canvas.height);
-    function drawFrame(x,y,w,h){
+    function drawOuterFrame(x,y,w,h){
       ctx.save();
-      ctx.strokeStyle=palette.frame;ctx.lineWidth=frameStyle==="classic"?8:12;ctx.strokeRect(x+7,y+7,w-14,h-14);
-      ctx.strokeStyle=palette.accent;ctx.lineWidth=3;ctx.strokeRect(x+18,y+18,w-36,h-36);
+      ctx.strokeStyle=palette.frame;
+      ctx.lineWidth=frameStyle==="classic"?10:14;
+      ctx.strokeRect(x+7,y+7,w-14,h-14);
+      ctx.strokeStyle=palette.accent;
+      ctx.lineWidth=3;
+      ctx.strokeRect(x+18,y+18,w-36,h-36);
       const marks=[];
       if(stickerStyle==="flowers") marks.push("✿","❀");
       if(stickerStyle==="hearts") marks.push("♡","♥");
       if(stickerStyle==="sparkles") marks.push("✦","✧");
       if(frameStyle==="sakura"&&stickerStyle==="none") marks.push("❀","✿");
       if(frameStyle==="midnight"&&stickerStyle==="none") marks.push("✦","✧");
-      if(marks.length){ctx.fillStyle=palette.accent;ctx.textAlign="center";ctx.font="28px Georgia";ctx.fillText(marks[0],x+34,y+38);ctx.fillText(marks[1]||marks[0],x+w-34,y+38);ctx.fillText(marks[0],x+34,y+h-34);ctx.fillText(marks[1]||marks[0],x+w-34,y+h-34);ctx.font="20px Georgia";ctx.fillText(marks[1]||marks[0],x+w/2,y+22);ctx.fillText(marks[0],x+w/2,y+h-8);}
+      if(marks.length){
+        ctx.fillStyle=palette.accent;
+        ctx.textAlign="center";
+        ctx.font="28px Georgia";
+        ctx.fillText(marks[0],x+34,y+38);
+        ctx.fillText(marks[1]||marks[0],x+w-34,y+38);
+        ctx.fillText(marks[0],x+34,y+h-34);
+        ctx.fillText(marks[1]||marks[0],x+w-34,y+h-34);
+        ctx.font="22px Georgia";
+        for(let yy=y+150;yy<y+h-100;yy+=260){
+          ctx.fillText(marks[0],x+28,yy);
+          ctx.fillText(marks[1]||marks[0],x+w-28,yy);
+        }
+        ctx.font="20px Georgia";
+        ctx.fillText(marks[1]||marks[0],x+w/2,y+22);
+        ctx.fillText(marks[0],x+w/2,y+h-8);
+      }
       ctx.restore();
     }
     // Polaroid-style vertical strip: Mine and Hers are paired by pose.
@@ -1038,9 +1058,13 @@ document.getElementById("download").onclick=async()=>{
           ctx.textAlign="center";
           ctx.fillText("Waiting for photo ♡",x+250,y+220);
         }
-        drawFrame(x,y,500,440);
+
       }
     }
+
+    // One continuous 2-by-4 photo block: no gutters or inner borders.
+    // Decorations and frame are drawn only around the outside perimeter.
+    drawOuterFrame(0,145,1000,1760);
 
     ctx.fillStyle=palette.muted;
     ctx.font="22px Georgia";
