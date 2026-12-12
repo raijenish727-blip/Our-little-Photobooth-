@@ -189,7 +189,7 @@ body[data-theme="midnight"] .camera-cell{border:2px solid #9a80c5;box-shadow:ins
 <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><button id="takeMine" class="photo-action" disabled>Take Mine photo · 3 sec</button><button id="takeHers" class="photo-action" disabled>Take Hers photo · 3 sec</button></div>
 <button id="stopCamera">Stop my camera</button>
 <p id="boothStatus">Ready to take photos ♡</p>
-<button id="download">Prepare photo collage</button>
+<div class="panel" id="collageDesignPanel"><h3>Design your downloadable collage ♡</h3><p>These choices change the collage image, not the website theme.</p><div class="preference-row"><div><label for="collageFrameStyle">Collage frame</label><select id="collageFrameStyle"><option value="classic">Classic Polaroid</option><option value="sakura">Sakura Garden 🌸</option><option value="midnight">Anime Night 🌙</option></select></div><div><label for="collageStickerStyle">Border stickers</label><select id="collageStickerStyle"><option value="none">No stickers</option><option value="flowers">Flowers 🌸</option><option value="hearts">Hearts ♡</option><option value="sparkles">Sparkles ✦</option></select></div></div><p class="small-note">Choose a frame and stickers, then prepare your collage. You can change them and apply again before downloading.</p><button type="button" id="applyCollageDesign" class="hidden">Apply design to collage ✧</button></div><button id="download">Prepare photo collage</button>
 <button id="shareCollage" class="hidden">Share photo collage</button>
 <button id="newCollage" class="hidden">Create new collage ♡</button><div id="collageFallback" class="panel hidden"><p><strong>Android tip ♡</strong><br>For the easiest download, open this page in Google Chrome. Tap the download link below, then check your Downloads folder for your collage. If it does not download, press and hold the preview and choose “Download image”.</p><a id="collageDownloadLink" download="our-little-photobooth.jpg" style="display:inline-block;padding:13px 18px;background:#55483c;color:white;border-radius:12px;text-decoration:none">Tap to download collage</a><img id="collagePreview" alt="Your finished photobooth collage" style="display:block;width:100%;height:auto;margin-top:14px;border-radius:10px"></div>
 </section>
@@ -920,6 +920,8 @@ function showCollageDownload(){
   fallback.classList.remove("hidden");
   fallback.scrollIntoView({behavior:"smooth",block:"center"});
 }
+document.getElementById("applyCollageDesign").onclick=()=>{if(preparedCollageFile) document.getElementById("download").click();};
+
 document.getElementById("shareCollage").onclick=async()=>{
   if(!preparedCollageFile){
     status("Prepare your collage first.");
@@ -953,16 +955,32 @@ document.getElementById("download").onclick=async()=>{
     canvas.width=1000;
     canvas.height=2050;
     const ctx=canvas.getContext("2d");
-    ctx.fillStyle="#f5eee3";
+    const frameStyle=document.getElementById("collageFrameStyle").value;
+    const stickerStyle=document.getElementById("collageStickerStyle").value;
+    const palettes={classic:{paper:"#f5eee3",ink:"#443b32",muted:"#817365",frame:"#d7c8b7",accent:"#9b806b"},sakura:{paper:"#fff0f5",ink:"#75475c",muted:"#a87991",frame:"#e8a9c2",accent:"#c76f98"},midnight:{paper:"#111b35",ink:"#edf2ff",muted:"#b9c8ee",frame:"#617fc4",accent:"#91b8ff"}};
+    const palette=palettes[frameStyle]||palettes.classic;
+    ctx.fillStyle=palette.paper;
     ctx.fillRect(0,0,canvas.width,canvas.height);
-
+    function drawFrame(x,y,w,h){
+      ctx.save();
+      ctx.strokeStyle=palette.frame;ctx.lineWidth=frameStyle==="classic"?8:12;ctx.strokeRect(x+7,y+7,w-14,h-14);
+      ctx.strokeStyle=palette.accent;ctx.lineWidth=3;ctx.strokeRect(x+18,y+18,w-36,h-36);
+      const marks=[];
+      if(stickerStyle==="flowers") marks.push("✿","❀");
+      if(stickerStyle==="hearts") marks.push("♡","♥");
+      if(stickerStyle==="sparkles") marks.push("✦","✧");
+      if(frameStyle==="sakura"&&stickerStyle==="none") marks.push("❀","✿");
+      if(frameStyle==="midnight"&&stickerStyle==="none") marks.push("✦","✧");
+      if(marks.length){ctx.fillStyle=palette.accent;ctx.textAlign="center";ctx.font="28px Georgia";ctx.fillText(marks[0],x+34,y+38);ctx.fillText(marks[1]||marks[0],x+w-34,y+38);ctx.fillText(marks[0],x+34,y+h-34);ctx.fillText(marks[1]||marks[0],x+w-34,y+h-34);ctx.font="20px Georgia";ctx.fillText(marks[1]||marks[0],x+w/2,y+22);ctx.fillText(marks[0],x+w/2,y+h-8);}
+      ctx.restore();
+    }
     // Polaroid-style vertical strip: Mine and Hers are paired by pose.
-    ctx.fillStyle="#443b32";
+    ctx.fillStyle=palette.ink;
     ctx.textAlign="center";
     ctx.font="48px Georgia";
     ctx.fillText("Our Little Photobooth ♡",500,85);
     ctx.font="22px Georgia";
-    ctx.fillStyle="#817365";
+    ctx.fillStyle=palette.muted;
     ctx.fillText("two hearts · one little album",500,125);
 
     async function loadPhoto(photo){
@@ -1009,7 +1027,7 @@ document.getElementById("download").onclick=async()=>{
       for(const [index,side] of ["mine","hers"].entries()){
         const x=index*500;
         const photo=photos.find(p=>p.role===side&&Number(p.slot)===slot);
-        ctx.fillStyle="#e9dfd4";
+        ctx.fillStyle=palette.paper;
         ctx.fillRect(x,y,500,440);
         if(photo){
           const img=await loadPhoto(photo);
@@ -1020,10 +1038,11 @@ document.getElementById("download").onclick=async()=>{
           ctx.textAlign="center";
           ctx.fillText("Waiting for photo ♡",x+250,y+220);
         }
+        drawFrame(x,y,500,440);
       }
     }
 
-    ctx.fillStyle="#817365";
+    ctx.fillStyle=palette.muted;
     ctx.font="22px Georgia";
     ctx.textAlign="center";
     ctx.fillText("made with love ♡",500,1950);
@@ -1042,7 +1061,8 @@ document.getElementById("download").onclick=async()=>{
     document.getElementById("shareCollage").classList.remove("hidden");
     if(role==="mine") document.getElementById("newCollage").classList.remove("hidden");
     showCollageDownload();
-    status("Your collage is ready ♡ On Android, open this page in Chrome and tap Download our collage below.");
+    document.getElementById("applyCollageDesign").classList.remove("hidden");
+    status("Your collage is ready ♡ Change the frame or stickers above and tap Apply design to update the downloadable image.");
   }catch(e){
     if(e.name==="AbortError"){
       status("Save cancelled. Your photo strip is still here ♡");
